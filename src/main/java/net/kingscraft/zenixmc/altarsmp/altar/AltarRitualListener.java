@@ -48,13 +48,20 @@ public class AltarRitualListener implements Listener {
 
   public final Map<UUID, Long> missingIngredientsCooldowns = new HashMap<>();
 
-  public static Map<UUID, UUID> copperHelmetPlayers;
+  private final Map<UUID, Long> playersLockCooldowns = new HashMap<>();
 
-  public static Map<UUID, UUID> copperChestplatePlayers;
+  public static Map<UUID, UUID> copperHelmetPlayers = new HashMap<>();
 
-  private static final double CONTAGION_RITUAL_DURATION = AltarSMP.getInstance().getConfig().getDouble("contagion_ritual_duration", 10.0D);
+  public static Map<UUID, UUID> copperChestplatePlayers = new HashMap<>();
 
-  public static final int CONTAGION_SIGNAL_HEALTH = AltarSMP.getInstance().getConfig().getInt("contagion_signal_health", 50);
+  private static double CONTAGION_RITUAL_DURATION = AltarSMP.getInstance().getConfig().getDouble("contagion_ritual_duration", 10.0D);
+
+  public static int CONTAGION_SIGNAL_HEALTH = AltarSMP.getInstance().getConfig().getInt("contagion_signal_health", 50);
+
+  public static void reloadConfigValues() {
+    CONTAGION_RITUAL_DURATION = AltarSMP.getInstance().getConfig().getDouble("contagion_ritual_duration", 10.0D);
+    CONTAGION_SIGNAL_HEALTH = AltarSMP.getInstance().getConfig().getInt("contagion_signal_health", 50);
+  }
 
   public static HashMap<Interaction, Integer> contagionInteractions;
 
@@ -97,6 +104,12 @@ public class AltarRitualListener implements Listener {
       paramPlayerInteractEvent.setCancelled(true);
       if (this.altarController.isAltarUsed(altarInstance.getLocation()))
         return; 
+    }{
+      // PLAYERS is the only preset that gates crafting on the online count.
+      if (AltarCraftingService.isPlayers() && !AltarCraftingService.playersUnlocked()) {
+        sendPlayersLocked(player);
+        return;
+      }
     }
     Altar altar = AltarSMP.getInstance().getConfigManager().getAltar(altarInstance.getType());
     {
@@ -112,9 +125,18 @@ public class AltarRitualListener implements Listener {
       list = this.altarController.getMissingIngredients(player, altarRecipe);
       if (list.isEmpty()) {
         consumeIngredients(player, altarRecipe);
-        ItemStack itemStack1 = AltarController.createItemStack(altarInstance.getType());
+        ItemStack reward = AltarController.createItemStack(altarInstance.getType());
+
+        if (AltarCraftingService.isRitual()) {
+          // Ingredients are already consumed. The manager now owns the reward
+          // and will drop it above this altar when the timer expires.
+          CraftingRitualManager.get(AltarSMP.getInstance(), this.altarController)
+              .startRitual(altarInstance, player, reward);
+          return;
+        }
+
         {
-          player.getInventory().addItem(itemStack1);
+          player.getInventory().addItem(reward);
           if (altarInstance.getType().equalsIgnoreCase("crazyslots"))
             player.getInventory().addItem(new ItemStack(Material.DRAGON_EGG));
         }{
@@ -124,7 +146,7 @@ public class AltarRitualListener implements Listener {
           if (altarInstance.getType().equalsIgnoreCase("copperchestplate"))
             copperChestplatePlayers.put(player.getUniqueId(), player.getUniqueId());
         }altarInstance.getLocation().getWorld().strikeLightning(altarInstance.getLocation());
-        this.altarController.broadcastCraftAnnouncement(player, itemStack1);
+        this.altarController.broadcastCraftAnnouncement(player, reward);
         this.altarController.setAltarUsed(altarInstance.getLocation(), true);
         this.altarController.removeAltar(altarInstance.getLocation());
         altarInstance.removeItemDisplay();
@@ -148,6 +170,24 @@ public class AltarRitualListener implements Listener {
     }
     this.altarController.sendMissingIngredients(player, list);
     this.missingIngredientsCooldowns.put(uUID, l);
+  }
+
+  /**
+   * Sends the PLAYERS requirement to a player, throttled so repeatedly
+   * right-clicking an altar does not spam them.
+   */
+  private void sendPlayersLocked(Player player) {
+    long now = System.currentTimeMillis();
+    Long last = this.playersLockCooldowns.get(player.getUniqueId());
+    if (last != null && now - last < AltarCraftingService.lockedMessageCooldownMs()) {
+      return;
+    }
+    this.playersLockCooldowns.put(player.getUniqueId(), now);
+
+    int required = AltarCraftingService.requiredPlayers();
+    int players = AltarCraftingService.countPlayers(null);
+    player.sendMessage(AltarCraftingService.playersLockedMessage(players, required));
+    AltarCraftingService.playTo(player, Sound.BLOCK_NOTE_BLOCK_BASS, 0.6F);
   }
 
   public static void startContagionRitual(Location paramLocation, Player paramPlayer) {
@@ -252,24 +292,24 @@ public class AltarRitualListener implements Listener {
 
   public void consumeIngredients(Player paramPlayer, AltarRecipe altarRecipe) {
     PlayerInventory playerInventory = paramPlayer.getInventory();
-    HashMap<Object, Object> hashMap = new HashMap<>();
+    HashMap<RecipeIngredient, Integer> hashMap = new HashMap<>();
     for (RecipeIngredient recipeIngredient : altarRecipe.ingredients())
       hashMap.put(recipeIngredient, recipeIngredient.getAmount());
     for (int b = 0; b < playerInventory.getSize(); b++) {
       ItemStack itemStack = playerInventory.getItem(b);
       {
         if (itemStack != null)
-          for (Map.Entry<Object, Object> entry : hashMap.entrySet()) {
+          for (Map.Entry<RecipeIngredient, Integer> entry : hashMap.entrySet()) {
             {
-              if ((int) entry.getValue() <= 0)
+              if (entry.getValue() <= 0)
                 continue; 
             }
-            RecipeIngredient recipeIngredient = (RecipeIngredient)entry.getKey();
+            RecipeIngredient recipeIngredient = entry.getKey();
             if (recipeIngredient.matches(itemStack)) {
-              int i = Math.min((int) entry.getValue(), itemStack.getAmount());
+              int i = Math.min(entry.getValue(), itemStack.getAmount());
               {
                 itemStack.setAmount(itemStack.getAmount() - i);
-                hashMap.put(recipeIngredient, (int) entry.getValue() - i);
+                hashMap.put(recipeIngredient, entry.getValue() - i);
                 if (itemStack.getAmount() <= 0)
                   playerInventory.setItem(b, null); 
               }} 

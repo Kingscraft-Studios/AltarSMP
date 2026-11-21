@@ -1,0 +1,5 @@
+# Unified kill counters for kill-based weapon upgrades.
+# Each section stores: <uuid>: { name: <player>, kills: <count> }
+KnightFall: {}
+AncientBlade: {}
+BloodLust: {}

@@ -38,6 +38,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kingscraft.zenixmc.altarsmp.AltarSMP;
 import net.kingscraft.zenixmc.altarsmp.bossbar.BossBarManager;
 import net.kingscraft.zenixmc.altarsmp.core.CooldownManager;
+import net.kingscraft.zenixmc.altarsmp.item.CustomItem;
 import net.kingscraft.zenixmc.altarsmp.item.CustomItemRegistry;
 
 public class CrazySlotsListener implements Listener {
@@ -66,6 +67,11 @@ public class CrazySlotsListener implements Listener {
          return;
       }
 
+      if (CustomItem.getRollingDropItems().isEmpty()) {
+         var2.sendMessage(Component.text("No weapons are configured for rolling.", NamedTextColor.RED));
+         return;
+      }
+
       var1.setCancelled(true);
       var3.setAmount(var3.getAmount() - 1);
       this.startCrazySlots(var2);
@@ -77,6 +83,9 @@ public class CrazySlotsListener implements Listener {
       int var4 = this.plugin.getConfig().getInt("crazySlotsDuration", 30);
       String var5 = UUID.randomUUID().toString();
       ItemStack var6 = this.createRandomCrazySlotsItem(var1, var5);
+      if (var6 == null) {
+         return;
+      }
       activeCrazySlots.put(
          var2, new CrazySlotsItemData(var5, var6)
       );
@@ -92,35 +101,18 @@ public class CrazySlotsListener implements Listener {
    }
 
    public ItemStack createRandomCrazySlotsItem(Player var1, String var2) {
-      List<ItemStack> var3 = Arrays.asList(
-         CustomItemRegistry.getBoneBlade(),
-         CustomItemRegistry.getVulcanCrossbow(),
-         CustomItemRegistry.getBloodlust(
-            null, false
-         ),
-         CustomItemRegistry.getFrostScythe(),
-         CustomItemRegistry.getNightpiercer(),
-         CustomItemRegistry.getHyperion(),
-         CustomItemRegistry.getWindweaver(),
-         CustomItemRegistry.getWitheredBone(),
-         CustomItemRegistry.getShadowBlade(),
-         CustomItemRegistry.getPureBlade(),
-         CustomItemRegistry.getCutlass(),
-         CustomItemRegistry.getEarthGauntlet(),
-         CustomItemRegistry.getPaladinAxe(),
-         CustomItemRegistry.getPaleCannon(),
-         CustomItemRegistry.getKnightfall(
-            var1, false
-         ),
-         CustomItemRegistry.getEcho(),
-         CustomItemRegistry.getEclipse(),
-         net.kingscraft.zenixmc.altarsmp.item.CustomItem.TIDEBREAKER.getItem(),
-         net.kingscraft.zenixmc.altarsmp.item.CustomItem.ANCIENTBLADE.getItem(),
-         net.kingscraft.zenixmc.altarsmp.item.CustomItem.WITHERSYMBIOTE.getItem(),
-         net.kingscraft.zenixmc.altarsmp.item.CustomItem.OMEN.getItem(),
-         net.kingscraft.zenixmc.altarsmp.item.CustomItem.DRAGONREND.getItem()
-      );
+      // Use the same configured allowlist as the selector and the randomizer.
+      // This used to be a hardcoded list, which made the config key a no-op.
+      List<ItemStack> var3 = CustomItem.getRollingDropItems();
+      if (var3.isEmpty()) {
+         var1.sendMessage(Component.text("No weapons are configured for rolling.", NamedTextColor.RED));
+         return null;
+      }
       ItemStack var4 = var3.get(ThreadLocalRandom.current().nextInt(var3.size())).clone();
+      // The old hardcoded pool built Knightfall with this player's kill count.
+      if (CustomItem.fromItem(var4) == CustomItem.KNIGHTFALL) {
+         var4 = CustomItemRegistry.getKnightfall(var1, false).clone();
+      }
       ItemMeta var5 = var4.getItemMeta();
       if (var5 != null) {
          NamespacedKey var6 = new NamespacedKey(this.plugin, "crazy_slots_item");

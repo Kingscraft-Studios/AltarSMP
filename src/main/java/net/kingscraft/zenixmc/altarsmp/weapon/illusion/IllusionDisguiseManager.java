@@ -8,6 +8,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
 import net.kingscraft.zenixmc.altarsmp.AltarSMP;
+import net.kingscraft.zenixmc.altarsmp.util.TrueDamage;
 import net.kingscraft.zenixmc.altarsmp.weapon.illusion.attribute.IllusionAttributeService;
 import net.kingscraft.zenixmc.altarsmp.weapon.illusion.flight.IllusionFlightService;
 import net.kingscraft.zenixmc.altarsmp.weapon.illusion.passive.IllusionPassiveService;
@@ -408,11 +409,11 @@ public class IllusionDisguiseManager implements Listener {
       if (owner != null && owner.isOnline() && canBeHurt(owner)
               && attacker != null && !attacker.getUniqueId().equals(ownerId)
               && !isStoredDamageProjectile(byEntity.getDamager())) {
-        // Let vanilla apply the shell hit. This is what makes hurt() return
-        // true, which the attacker's post-hit logic depends on.
+        // Let HIGHEST redirect this hit to the disguised owner.
         return;
       }
     }
+    // Non-forwarded damage (e.g. environment) must never hurt the fake shell.
     event.setCancelled(true);
   }
 
@@ -439,28 +440,59 @@ public class IllusionDisguiseManager implements Listener {
       event.setCancelled(true);
       return;
     }
-    double forwarded = baseDamage(event);
-    FORWARDING_HIT.add(ownerId);
-    try {
-      owner.damage(forwarded, event.getDamageSource());
-    } finally {
-      FORWARDING_HIT.remove(ownerId);
+
+    // Capture the attacker's fully calculated hit before touching the event.
+    // getDamage() at HIGHEST includes mace smash/Density, crits and enchantments;
+    // the fallbacks cover custom sources that do not expose damage modifiers.
+    double incoming = event.getDamage();
+    if (incoming <= 0.0D) {
+      incoming = baseDamage(event);
     }
-    // Since damage() returns void, we check if the entity/owner is still valid and able to take damage
-    if (!canBeHurt(owner) || !entity.isValid()) {
-      // The owner's i-frames swallowed the hit, or the owner died and the
-      // disguise was removed. Cancel the shell hit so vanilla does not run
-      // sweep/knockback/Fire Aspect for a phantom hit.
-      event.setCancelled(true);
-      return;
+    if (incoming <= 0.0D) {
+      incoming = event.getFinalDamage();
     }
+
+    // The fake shell must never lose health or die: a dead shell immediately
+    // reveals the real player. Cancel the event outright instead of merely
+    // zeroing its damage so no shell state can change from a hit.
+    event.setCancelled(true);
+
+    if (incoming > 0.0D) {
+      // Fake mob shells have no armour of their own. Forward the full hit as
+      // direct damage so the (visually hidden) player armour cannot silently
+      // reduce it a second time - otherwise a Density V smash lands for only a
+      // few hearts and the disguise feels like it has Resistance X.
+      FORWARDING_HIT.add(ownerId);
+      try {
+        // Record the attacker before applying lethal damage so death messages
+        // and kill credit still resolve to the real attacker.
+        owner.setLastDamage(incoming);
+        owner.setKiller(attacker);
+        owner.setLastDamageCause(new EntityDamageByEntityEvent(
+                event.getDamager(), owner, event.getCause(), incoming));
+        TrueDamage.damageDirect(owner, incoming);
+      } finally {
+        FORWARDING_HIT.remove(ownerId);
+      }
+      owner.setNoDamageTicks(Math.max(owner.getNoDamageTicks(), owner.getMaximumNoDamageTicks()));
+    }
+
     if (event.getDamager() instanceof Player) {
       copyExtraKnockback(attacker, owner);
       copyFireAspect(attacker, owner);
     }
+    // A hit can drop the invisible flag on some clients, so force it back on
+    // immediately and re-hide the shell for everyone.
+    if (isMobDisguise(owner)) {
+      owner.setInvisible(true);
+      rehideShell(owner);
+    }
     if (entity instanceof LivingEntity shell) {
       shell.setMaximumNoDamageTicks(owner.getMaximumNoDamageTicks());
       shell.setNoDamageTicks(owner.getNoDamageTicks());
+      shell.setLastDamage(owner.getLastDamage());
+      // The hit still needs to be visible to the attacker.
+      shell.playHurtAnimation(0.0F);
       scheduleShellRestore(shell);
     }
   }
@@ -578,14 +610,15 @@ public class IllusionDisguiseManager implements Listener {
     if (!canBeHurt(player)) {
       return;
     }
-    // A proxied shell hit already animated the shell in the same tick.
-    if (FORWARDING_HIT.contains(player.getUniqueId())) {
+    DisguiseEntityTask disguise = activeDisguises.get(player.getUniqueId());
+    if (disguise == null || !(disguise.entity() instanceof LivingEntity livingEntity)
+        || livingEntity.equals(player)) {
       return;
     }
-    DisguiseEntityTask disguise = activeDisguises.get(player.getUniqueId());
-    if (disguise != null && disguise.entity() instanceof LivingEntity livingEntity
-        && !livingEntity.equals(player)) {
-      livingEntity.playHurtAnimation(0.0F);
+    livingEntity.playHurtAnimation(0.0F);
+    if (isMobDisguise(player)) {
+      player.setInvisible(true);
+      rehideShell(player);
     }
   }
 
@@ -927,6 +960,13 @@ public class IllusionDisguiseManager implements Listener {
       player.setAllowFlight(true);
     }
     event.setCancelled(false);
+    if (!event.isFlying()) {
+      // Landing clears allowFlight during vanilla's flight handling, after
+      // this event has been called. Restore it on the next tick so the player
+      // can double-tap and fly again.
+      Bukkit.getScheduler().runTask(AltarSMP.getInstance(),
+              () -> IllusionFlightService.rearm(player));
+    }
   }
 
   public static void resetPlayerAttributes(Player player) {

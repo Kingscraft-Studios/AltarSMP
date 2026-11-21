@@ -3,6 +3,7 @@ package net.kingscraft.zenixmc.altarsmp.weapon.knightfall;
 import org.bukkit.entity.Player;
 import net.kingscraft.zenixmc.altarsmp.AltarSMP;
 import net.kingscraft.zenixmc.altarsmp.core.KillTracker;
+import net.kingscraft.zenixmc.altarsmp.core.KillType;
 
 public class KnightFallKillTracker extends KillTracker {
   public static boolean bool;
@@ -12,7 +13,7 @@ public class KnightFallKillTracker extends KillTracker {
   }
 
   public KnightFallKillTracker(AltarSMP plugin) {
-    super(plugin, "knightfallkills.yml");
+    super(plugin, KillType.KNIGHTFALL);
   }
 
   @Override

@@ -3,6 +3,7 @@ package net.kingscraft.zenixmc.altarsmp.item;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import net.kyori.adventure.text.Component;
@@ -1711,12 +1712,19 @@ public enum CustomItem {
    }
 
     public static List<ItemStack> getRollingDropItems() {
-        Set<String> var0 = new HashSet<>(AltarSMP.getInstance().getConfig().getStringList("weapons_that_can_be_obtained_from_rolling"));
+        Set<String> var0 = new HashSet<>();
+        for (String name : AltarSMP.getInstance().getConfig().getStringList("weapons_that_can_be_obtained_from_rolling")) {
+            if (name != null && !name.isBlank()) {
+                var0.add(name.trim().toUpperCase(Locale.ROOT));
+            }
+        }
         List<ItemStack> var1 = new ArrayList<>();
 
         for (CustomItem var5 : values()) {
             if (var0.contains(var5.name())) {
-                var1.add(var5.getItem());
+                // Never hand out the enum's cached stack: callers put these
+                // items in menus/inventories and modify their metadata.
+                var1.add(var5.getItem().clone());
             }
         }
 

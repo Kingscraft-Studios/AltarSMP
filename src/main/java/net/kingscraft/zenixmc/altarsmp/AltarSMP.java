@@ -15,10 +15,12 @@ import net.kingscraft.zenixmc.altarsmp.core.update.UpdateNotifier;
 import net.kingscraft.zenixmc.altarsmp.weapon.knightfall.KnightFallKillTracker;
 import net.kingscraft.zenixmc.altarsmp.weapon.knightfall.KnightfallListener;
 import net.kingscraft.zenixmc.altarsmp.core.KillTracker;
+import net.kingscraft.zenixmc.altarsmp.core.KillType;
 import net.kingscraft.zenixmc.altarsmp.weapon.crazy.CrazySlotsListener;
 import net.kingscraft.zenixmc.altarsmp.weapon.illusion.IllusionWandAbility;
 import net.kingscraft.zenixmc.altarsmp.listener.*;
 import net.kingscraft.zenixmc.altarsmp.weapon.bloodlust.BloodLustAbilityListener;
+import net.kingscraft.zenixmc.altarsmp.weapon.bloodlust.CrimsonBiteManager;
 import net.kingscraft.zenixmc.altarsmp.weapon.boneblade.BoneBladeAbility;
 import net.kingscraft.zenixmc.altarsmp.weapon.frostscythe.FrostScytheAbilityListener;
 import net.kingscraft.zenixmc.altarsmp.weapon.scorching.ScorchingBladeAbility;
@@ -61,6 +63,8 @@ import net.kingscraft.zenixmc.altarsmp.copper.chestplate.CopperChestplateComboAb
 import net.kingscraft.zenixmc.altarsmp.copper.helmet.CopperHelmetAbilityListener;
 import net.kingscraft.zenixmc.altarsmp.bossbar.BossBarManager;
 import net.kingscraft.zenixmc.altarsmp.core.CooldownManager;
+import net.kingscraft.zenixmc.altarsmp.altar.AltarCraftingListener;
+import net.kingscraft.zenixmc.altarsmp.altar.CraftingRitualManager;
 import net.kingscraft.zenixmc.altarsmp.event.bingo.BingoEventManager;
 import net.kingscraft.zenixmc.altarsmp.weapon.crazy.CrazyRandomizerListener;
 import net.kingscraft.zenixmc.altarsmp.weapon.crazy.CrazySelectorMenuListener;
@@ -89,6 +93,7 @@ public final class AltarSMP extends JavaPlugin implements Listener {
    public KnightFallKillTracker knightFallKillTracker;
    public AltarManager altarConfigManager;
    public AltarController altarController;
+   public AltarCraftingListener altarCraftingListener;
    public static AltarSMP instance;
    public static VampireListener NIGHT_PIERCER;
    public static ShadeSoul PURE_BLADE;
@@ -118,14 +123,17 @@ public final class AltarSMP extends JavaPlugin implements Listener {
          var10.printStackTrace();
       }
 
-      this.bloodLustKillTracker = new KillTracker(this, "bloodlustkills.yml");
+      this.bloodLustKillTracker = new KillTracker(this, KillType.BLOODLUST);
       this.knightFallKillTracker = new KnightFallKillTracker(this);
       this.altarConfigManager = new AltarManager(this);
       this.altarController = new AltarController(this);
+      Bukkit.getPluginManager().registerEvents(CraftingRitualManager.get(this, this.altarController), this);
       AltarS2.bootstrap(this);
 
       Bukkit.getPluginManager().registerEvents(new MobDropListener(this), this);
       Bukkit.getPluginManager().registerEvents(new AltarRitualListener(this.altarController), this);
+      this.altarCraftingListener = new AltarCraftingListener();
+      Bukkit.getPluginManager().registerEvents(this.altarCraftingListener, this);
       VampireListener.startPassiveTask();
       Bukkit.getPluginManager().registerEvents(new WeaponHandleRecipeListener(this), this);
       Bukkit.getPluginManager().registerEvents(new VulcanSkullRecipeListener(this), this);
@@ -141,6 +149,7 @@ public final class AltarSMP extends JavaPlugin implements Listener {
       DARK_BLADE = new ShadowBladeAbility();
 
       Bukkit.getPluginManager().registerEvents(NIGHT_PIERCER, this);
+      Bukkit.getPluginManager().registerEvents(new CrimsonBiteManager(), this);
       Bukkit.getPluginManager().registerEvents(PURE_BLADE, this);
       Bukkit.getPluginManager().registerEvents(WITHER_BONE, this);
       Bukkit.getPluginManager().registerEvents(EARTH_GAUNTLET, this);
@@ -236,6 +245,9 @@ public final class AltarSMP extends JavaPlugin implements Listener {
       BossBarManager.startUpdater();
 
       new AltarReloadTask(this).runTaskLater(getInstance(), 40L);
+      // Resume saved rituals once worlds/altars have finished loading.
+      Bukkit.getScheduler().runTaskLater(this,
+          () -> CraftingRitualManager.get(this, this.altarController).loadRituals(), 40L);
 
       try {
          updateChecker = new UpdateChecker(this);
@@ -313,12 +325,21 @@ public final class AltarSMP extends JavaPlugin implements Listener {
    public void onDisable() {
       AltarS2.shutdown();
 
+      // Make sure no temporary bite modifiers are written into player data.
+      for (Player online : Bukkit.getOnlinePlayers()) {
+         CrimsonBiteManager.cleanup(online);
+      }
+
       if (this.bloodLustKillTracker != null) {
          this.bloodLustKillTracker.flush();
       }
 
       if (this.knightFallKillTracker != null) {
          this.knightFallKillTracker.flush();
+      }
+
+      if (CraftingRitualManager.instance() != null) {
+         CraftingRitualManager.instance().shutdown();
       }
 
       if (this.altarController != null) {

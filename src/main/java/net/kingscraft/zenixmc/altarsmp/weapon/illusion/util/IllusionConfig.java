@@ -18,7 +18,8 @@ public final class IllusionConfig {
   }
 
   public static boolean keepCapturedMob() {
-    return config().getBoolean("illusion.keep-captured-mob", true);
+    // One-time use by default: a successful disguise consumes the captured mob.
+    return config().getBoolean("illusion.keep-captured-mob", false);
   }
 
   public static int abilityCooldown() {

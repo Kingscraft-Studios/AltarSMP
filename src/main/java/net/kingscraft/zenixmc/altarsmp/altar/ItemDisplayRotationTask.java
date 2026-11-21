@@ -21,6 +21,11 @@ public class ItemDisplayRotationTask extends BukkitRunnable {
       this.rotation = 0.0F;
 
     for (AltarInstance altarInstance : this.controller.altars.values()) {
+      // Ritual altars are animated by the ritual manager (faster spin + bob).
+      if (CraftingRitualManager.instance() != null
+          && CraftingRitualManager.instance().isRitualAltar(altarInstance.getLocation())) {
+        continue;
+      }
       ItemDisplay itemDisplay = altarInstance.getItemDisplay();
       if (itemDisplay == null)
         continue;

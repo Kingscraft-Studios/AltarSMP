@@ -15,7 +15,7 @@ class BloodInfectionDamageTask extends BukkitRunnable {
 
   public final int damageAmount;
 
-  private static final String HIT_SOUND = "minecraft*bloodlust.hit";
+  private static final String HIT_SOUND = "minecraft:bloodlust.hit";
 
   public BloodInfectionDamageTask(int paramInt1, LivingEntity paramLivingEntity, int paramInt2) {
         this.duration = paramInt1;
@@ -25,26 +25,18 @@ class BloodInfectionDamageTask extends BukkitRunnable {
     }
 
   public void run() {
-    if (this.ticksElapsed < this.duration)
-      {
-        if (this.target.isValid())
-          {
-            if (!this.target.isDead()) {
-              if (this.ticksElapsed % 20 == 0) {
-                this.target.damage(this.damageAmount);
-                this.target.getWorld().playSound(this.target.getLocation(), HIT_SOUND, 2.0F, 0.8F);
-              } 
+    if (this.ticksElapsed >= this.duration || !this.target.isValid() || this.target.isDead()) {
+      cancel();
+      return;
+    }
 
-              this.target.getWorld().spawnParticle(Particle.ITEM, this.target.getLocation().add(0.0D, 1.0D, 0.0D), 10, 0.3D, 0.5D, 0.3D, 0.0D, new ItemStack(Material.REDSTONE_BLOCK));
-              this.ticksElapsed++;
-              return;
-            } 
-            cancel();
-            return;
-          }  
-      }  
+    int elapsed = this.ticksElapsed++;
+    if (elapsed % 20 == 0) {
+      this.target.damage(this.damageAmount);
+      this.target.getWorld().playSound(this.target.getLocation(), HIT_SOUND, 2.0F, 0.8F);
+    }
 
-    cancel();
+    this.target.getWorld().spawnParticle(Particle.ITEM, this.target.getLocation().add(0.0D, 1.0D, 0.0D), 10, 0.3D, 0.5D, 0.3D, 0.0D, new ItemStack(Material.REDSTONE_BLOCK));
   }
 
 

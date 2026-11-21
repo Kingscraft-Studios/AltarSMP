@@ -25,13 +25,6 @@ public class TrustCommand implements CommandExecutor {
       }
     }Player player1 = (Player)paramCommandSender;
     {
-      if (paramArrayOfString.length == 1)
-      {
-        if (paramArrayOfString[0].equalsIgnoreCase("reload")) {
-          paramCommandSender.sendMessage(Component.text("Trust configuration reloaded successfully.", NamedTextColor.GREEN));
-          return true;
-        }
-      }}{
       if (paramArrayOfString.length != 1) {
         player1.sendMessage(Component.text("Usage: /" + paramString + " <player>", NamedTextColor.RED));
         return true;

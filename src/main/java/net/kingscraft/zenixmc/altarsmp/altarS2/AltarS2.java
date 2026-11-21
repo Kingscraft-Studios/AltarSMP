@@ -13,6 +13,7 @@ import net.kingscraft.zenixmc.altarsmp.altarS2.weapon.withersymbiote.WitherSymbi
 import net.kingscraft.zenixmc.altarsmp.altarS2.core.AltarS2KillListener;
 import net.kingscraft.zenixmc.altarsmp.altarS2.core.AltarS2PassiveTask;
 import net.kingscraft.zenixmc.altarsmp.core.KillTracker;
+import net.kingscraft.zenixmc.altarsmp.core.KillType;
 
 public final class AltarS2 {
   private static boolean enabled;
@@ -26,7 +27,7 @@ public final class AltarS2 {
     if (enabled) {
       return;
     }
-    killTracker = new KillTracker(plugin, "ancientbladekills.yml");
+    killTracker = new KillTracker(plugin, KillType.ANCIENTBLADE);
     PluginManager pluginManager = Bukkit.getPluginManager();
     pluginManager.registerEvents(new AltarS2KillListener(), plugin);
     pluginManager.registerEvents(new TidebreakerListener(), plugin);
@@ -59,9 +60,6 @@ public final class AltarS2 {
   }
 
   public static int killLevel(Player player) {
-    if (!AltarSMP.getInstance().getConfig().getBoolean("killSystem", true)) {
-      return 5;
-    }
     if (killTracker == null) {
       return 0;
     }

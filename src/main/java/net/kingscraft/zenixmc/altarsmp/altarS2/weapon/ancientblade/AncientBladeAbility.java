@@ -464,8 +464,8 @@ public final class AncientBladeAbility {
   }
 
   private static void burstDamage(World world, Location center, Player caster) {
-    double radius = configDouble("unyielding_damage_radius", 2.0);
-    double power = configDouble("unyielding_power", 2.0);
+    double radius = configDouble("unyielding_damage_radius", 2.5);
+    double power = configDouble("unyielding_power", 6.0);
     double radiusSquared = radius * radius;
     for (Entity entity : world.getNearbyEntities(center, radius, radius, radius)) {
       if (!(entity instanceof LivingEntity living) || living.equals(caster)) {

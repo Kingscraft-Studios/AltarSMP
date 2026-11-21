@@ -30,6 +30,11 @@ public class CustomItemRegistry {
 
   public static int quickChargeLevel = AltarSMP.getInstance().getConfig().getInt("preEnchantedVulcanQuickchargeLevel", 1);
 
+  /** Sharpness level every sharpness-capable mythical is forced to use. */
+  public static int sharpnessLevel() {
+    return Math.max(1, Math.min(255, AltarSMP.getInstance().getConfig().getInt("sharpness", 7)));
+  }
+
   private static final TextColor COPPER = TextColor.color(0xB06736);
 
   public static ItemStack boneBlade;
@@ -131,7 +136,7 @@ public class CustomItemRegistry {
         TextColor.color(0xf5e5c6), TextColor.color(0xf4dcb4), TextColor.color(0xf3d4a9),
         TextColor.color(0xf3d9a7)));
     itemMeta.lore(SeasonOneMessages.BONE_BLADE);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     setCustomModelData(itemMeta, 1);
@@ -207,7 +212,7 @@ public class CustomItemRegistry {
     {
       if (paramBoolean)
         (AltarSMP.getInstance()).bloodLustKillTracker.setKillCount(paramPlayer, 10);
-    }itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    }itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.FIRE_ASPECT, 2, true);
     setCustomModelData(itemMeta, 3);
     itemMeta.displayName(gradientBold("Bloodlust",
@@ -236,7 +241,7 @@ public class CustomItemRegistry {
         TextColor.color(0xddffff), TextColor.color(0xe7ffff), TextColor.color(0xf1ffff),
         TextColor.color(0xffffff), TextColor.color(0xf1ffff), TextColor.color(0xe7ffff),
         TextColor.color(0xddffff), TextColor.color(0xd3ffff), TextColor.color(0xc9ffff)));
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.lore(SeasonOneMessages.FROST_SCYTHE);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "frost"));
@@ -258,7 +263,7 @@ public class CustomItemRegistry {
     itemMeta.lore(SeasonOneMessages.ILLUSION_WAND);
     setCustomModelData(itemMeta, 2);
     itemMeta.setUnbreakable(true);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "purple"));
     itemStack.setItemMeta(itemMeta);
@@ -290,7 +295,7 @@ public class CustomItemRegistry {
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.setUnbreakable(true);
     setCustomModelData(itemMeta, 6);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.FIRE_ASPECT, 2, true);
     itemMeta.lore(SeasonOneMessages.HYPERION);
@@ -311,7 +316,7 @@ public class CustomItemRegistry {
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.lore(SeasonOneMessages.NIGHTPIERCER);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     setCustomModelData(itemMeta, 5);
@@ -333,7 +338,7 @@ public class CustomItemRegistry {
         return pureBlade;
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.lore(SeasonOneMessages.PURE_BLADE);
@@ -352,7 +357,7 @@ public class CustomItemRegistry {
         return earthGauntlet;
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.lore(SeasonOneMessages.EARTH_GAUNTLET);
@@ -372,7 +377,7 @@ public class CustomItemRegistry {
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.lore(SeasonOneMessages.WITHERED_BONE);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     setCustomModelData(itemMeta, 9);
@@ -390,7 +395,7 @@ public class CustomItemRegistry {
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.lore(SeasonOneMessages.SHADOW_BLADE);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     setCustomModelData(itemMeta, 10);
@@ -412,7 +417,7 @@ public class CustomItemRegistry {
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.lore(SeasonOneMessages.CUTLASS);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     setCustomModelData(itemMeta, 11);
     itemMeta.setUnbreakable(true);
@@ -430,7 +435,7 @@ public class CustomItemRegistry {
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_AXE);
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.lore(SeasonOneMessages.PALADIN_AXE);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.EFFICIENCY, 5, true);
     setCustomModelData(itemMeta, 2);
     itemMeta.setUnbreakable(true);
@@ -455,7 +460,7 @@ public class CustomItemRegistry {
     setCustomModelData(itemMeta, 12);
     itemMeta.lore(SeasonOneMessages.WINDWEAVER);
     itemMeta.setUnbreakable(true);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "pure"));
@@ -495,7 +500,7 @@ public class CustomItemRegistry {
     setCustomModelData(itemMeta, 13);
     itemMeta.lore(SeasonOneMessages.ECHO);
     itemMeta.setUnbreakable(true);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "ancient"));
@@ -514,7 +519,7 @@ public class CustomItemRegistry {
     setCustomModelData(itemMeta, 14);
     itemMeta.lore(SeasonOneMessages.ECLIPSE);
     itemMeta.setUnbreakable(true);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "pure"));
@@ -886,12 +891,12 @@ public class CustomItemRegistry {
       return itemStack;
     itemMeta.displayName(ColorUtil.gradient(displayName, fromHex, toHex));
     itemMeta.lore(lore);
-    int sharpness = AltarSMP.getInstance().getConfig().getInt("sharpness", 7);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpness, true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.setUnbreakable(true);
-    itemMeta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_UNBREAKABLE);
+    // Enchants are shown in the tooltip instead of being written into lore.
+    itemMeta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
     itemMeta.setItemModel(NamespacedKey.fromString(itemModel));
     if (tooltipStyle != null)
       itemMeta.setTooltipStyle(NamespacedKey.fromString(tooltipStyle));
@@ -950,6 +955,10 @@ public class CustomItemRegistry {
     if (unbreakable) {
       itemMeta.setUnbreakable(true);
       itemMeta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+    }
+    // Axe/pickaxe and any other sharpness-capable tool use the same level.
+    if (Enchantment.SHARPNESS.canEnchantItem(itemStack)) {
+      itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
     }
     itemStack.setItemMeta(itemMeta);
     return itemStack;

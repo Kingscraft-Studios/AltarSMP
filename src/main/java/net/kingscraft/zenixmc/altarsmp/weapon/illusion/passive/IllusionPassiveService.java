@@ -57,8 +57,16 @@ public final class IllusionPassiveService {
   }
 
   private static void add(PotionEffectType type, EntityType... mobs) {
+    add(type, 0, mobs);
+  }
+
+  private static void add(PotionEffectType type, int amplifier, EntityType... mobs) {
     for (EntityType mob : mobs) {
-      TABLE.computeIfAbsent(mob, key -> new ArrayList<>()).add(new Passive(type, 0));
+      List<Passive> effects = TABLE.computeIfAbsent(mob, key -> new ArrayList<>());
+      // Never stack the same effect twice on one disguise.
+      if (effects.stream().noneMatch(passive -> passive.type().equals(type))) {
+        effects.add(new Passive(type, amplifier));
+      }
     }
   }
 
@@ -72,14 +80,28 @@ public final class IllusionPassiveService {
             EntityType.PUFFERFISH, EntityType.TADPOLE, EntityType.AXOLOTL, EntityType.DOLPHIN,
             EntityType.SQUID, EntityType.GLOW_SQUID, EntityType.TURTLE);
 
-    add(PotionEffectType.NIGHT_VISION, EntityType.BAT, EntityType.CAT, EntityType.OCELOT);
-    add(PotionEffectType.SLOW_FALLING, EntityType.CHICKEN);
+    // Aquatic movement: dolphins keep their signature swim boost.
+    add(PotionEffectType.DOLPHINS_GRACE, EntityType.DOLPHIN);
+
+    add(PotionEffectType.NIGHT_VISION, EntityType.BAT, EntityType.CAT, EntityType.OCELOT,
+            EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.ENDERMAN, EntityType.ILLUSIONER,
+            EntityType.PHANTOM);
+    // Flying mobs should not splat when their flight ends.
+    add(PotionEffectType.SLOW_FALLING, EntityType.CHICKEN, EntityType.BAT, EntityType.PARROT,
+            EntityType.ALLAY, EntityType.BEE, EntityType.PHANTOM, EntityType.VEX,
+            EntityType.GHAST, EntityType.HAPPY_GHAST, EntityType.BLAZE, EntityType.WITHER,
+            EntityType.BREEZE);
     add(PotionEffectType.JUMP_BOOST, EntityType.RABBIT, EntityType.FROG, EntityType.GOAT);
     // Horse speed comes from the vanilla movement-speed attribute, not a potion.
-    add(PotionEffectType.SPEED, EntityType.CAMEL, EntityType.OCELOT);
-    add(PotionEffectType.RESISTANCE, EntityType.IRON_GOLEM, EntityType.TURTLE,
-            EntityType.ARMADILLO);
-    add(PotionEffectType.REGENERATION, EntityType.AXOLOTL, EntityType.MOOSHROOM);
+    add(PotionEffectType.SPEED, EntityType.CAMEL, EntityType.OCELOT, EntityType.CAT,
+            EntityType.WOLF, EntityType.FOX, EntityType.VILLAGER, EntityType.WANDERING_TRADER);
+    // Villagers/traders carry their reputation effect when disguised.
+    add(PotionEffectType.HERO_OF_THE_VILLAGE, EntityType.VILLAGER, EntityType.WANDERING_TRADER);
+    add(PotionEffectType.RESISTANCE, EntityType.IRON_GOLEM, EntityType.COPPER_GOLEM,
+            EntityType.GIANT, EntityType.TURTLE, EntityType.ARMADILLO,
+            EntityType.RAVAGER, EntityType.ELDER_GUARDIAN, EntityType.PIGLIN_BRUTE,
+            EntityType.HOGLIN, EntityType.SHULKER);
+    add(PotionEffectType.REGENERATION, EntityType.AXOLOTL, EntityType.MOOSHROOM, EntityType.WITCH);
   }
 
   public static void apply(Player player, EntityType type) {

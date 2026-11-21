@@ -51,6 +51,10 @@ public class TrustManager {
     return getTrustedPlayers(paramPlayer1).contains(paramPlayer2.getUniqueId().toString());
   }
 
+  public void reload() {
+    config = YamlConfiguration.loadConfiguration(this.file);
+  }
+
   public void save() {
     try {
       config.save(this.file);

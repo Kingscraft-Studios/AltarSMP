@@ -21,7 +21,7 @@ class BloodTrailInvisibilityTask extends BukkitRunnable {
   public final int durationSeconds;
 
   private static final Component EXIT_ACTIONBAR = Component.text()
-      .append(Component.text("Press ", NamedTextColor.RED))
+      .append(Component.text("Attack or press ", NamedTextColor.RED))
       .append(Component.text("[JUMP]", NamedTextColor.YELLOW))
       .append(Component.text(" to Exit.", NamedTextColor.RED))
       .build();
@@ -32,12 +32,18 @@ class BloodTrailInvisibilityTask extends BukkitRunnable {
         this.ticksElapsed = 0;
     }
 
+  // Runs every 2 ticks, so each run advances the elapsed time by 2 ticks.
+  private static final int TICKS_PER_RUN = 2;
+
   public void run() {
     if (this.player.isOnline())
       {
         if (!this.player.isDead())
           {
-            if (this.ticksElapsed < this.durationSeconds * 20) {
+            // A duration of 0 (or less) means the trail lasts until the player
+            // exits manually by jumping or dealing damage.
+            boolean infinite = this.durationSeconds <= 0;
+            if (infinite || this.ticksElapsed < this.durationSeconds * 20) {
               AttributeInstance attributeInstance = this.player.getAttribute(Attribute.STEP_HEIGHT);
               if (attributeInstance != null)
                 attributeInstance.setBaseValue(1.0D); 
@@ -47,7 +53,7 @@ class BloodTrailInvisibilityTask extends BukkitRunnable {
               this.player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 5, 0, false, false, false));
               this.player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 5, 3, false, false, false));
               this.player.sendActionBar(EXIT_ACTIONBAR);
-              this.ticksElapsed++;
+              this.ticksElapsed += TICKS_PER_RUN;
               return;
             } 
           }  

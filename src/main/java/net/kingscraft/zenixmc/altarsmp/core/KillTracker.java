@@ -1,27 +1,22 @@
 package net.kingscraft.zenixmc.altarsmp.core;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import net.kingscraft.zenixmc.altarsmp.AltarSMP;
 
+/** Tracks one weapon's kill counts inside the shared {@code kills.yml}. */
 public class KillTracker {
   protected final AltarSMP plugin;
-  protected final String fileName;
-  protected File dataFile;
-  protected FileConfiguration config;
+  protected final KillType killType;
   protected final Map<UUID, Integer> killCounts;
 
-  public KillTracker(AltarSMP plugin, String fileName) {
+  public KillTracker(AltarSMP plugin, KillType killType) {
     this.plugin = plugin;
-    this.fileName = fileName;
+    this.killType = killType;
     this.killCounts = new HashMap<>();
-    loadDataFile();
     loadKillCounts();
   }
 
@@ -29,28 +24,18 @@ public class KillTracker {
     return false;
   }
 
-  protected void loadDataFile() {
-    if (!this.plugin.getDataFolder().exists()) {
-      this.plugin.getDataFolder().mkdirs();
-    }
-    this.dataFile = new File(this.plugin.getDataFolder(), this.fileName);
-    if (!this.dataFile.exists()) {
-      try {
-        this.dataFile.createNewFile();
-      } catch (IOException exception) {
-        exception.printStackTrace();
-      }
-    }
-    this.config = YamlConfiguration.loadConfiguration(this.dataFile);
+  private ConfigurationSection section() {
+    return KillStorage.get(this.plugin).section(this.killType);
   }
 
   protected void loadKillCounts() {
-    for (String key : this.config.getKeys(false)) {
+    ConfigurationSection section = section();
+    for (String key : section.getKeys(false)) {
       try {
         UUID uuid = UUID.fromString(key);
-        this.killCounts.put(uuid, this.config.getInt(key + ".kills", 0));
+        this.killCounts.put(uuid, section.getInt(key + ".kills", 0));
       } catch (IllegalArgumentException exception) {
-        this.plugin.getLogger().warning("Invalid UUID in the file: " + key);
+        this.plugin.getLogger().warning("Invalid UUID in kills.yml (" + this.killType.section() + "): " + key);
       }
     }
   }
@@ -59,9 +44,7 @@ public class KillTracker {
     UUID uuid = player.getUniqueId();
     int newKillCount = getKillCount(player) + 1;
     this.killCounts.put(uuid, newKillCount);
-    this.config.set(uuid + ".name", player.getName());
-    this.config.set(uuid + ".kills", newKillCount);
-    saveDataFile();
+    store(uuid, player.getName(), newKillCount);
   }
 
   public int getKillCount(Player player) {
@@ -77,9 +60,14 @@ public class KillTracker {
     }
     UUID uuid = player.getUniqueId();
     this.killCounts.put(uuid, killCount);
-    this.config.set(uuid + ".name", player.getName());
-    this.config.set(uuid + ".kills", killCount);
-    saveDataFile();
+    store(uuid, player.getName(), killCount);
+  }
+
+  private void store(UUID uuid, String name, int killCount) {
+    ConfigurationSection section = section();
+    section.set(uuid + ".name", name);
+    section.set(uuid + ".kills", killCount);
+    KillStorage.get(this.plugin).save();
   }
 
   public void resetKillCount(Player player) {
@@ -87,12 +75,7 @@ public class KillTracker {
   }
 
   public void saveDataFile() {
-    try {
-      this.config.save(this.dataFile);
-    } catch (IOException exception) {
-      this.plugin.getLogger().severe("Failed to save " + this.fileName + "!");
-      exception.printStackTrace();
-    }
+    KillStorage.get(this.plugin).save();
   }
 
   public void flush() {

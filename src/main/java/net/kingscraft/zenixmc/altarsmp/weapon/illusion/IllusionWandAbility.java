@@ -80,24 +80,72 @@ public class IllusionWandAbility implements Listener {
     List<Float> floats = itemMeta.getCustomModelDataComponent().getFloats();
     return !floats.isEmpty() && floats.getFirst() == 2.0F;
   }
-  public static ItemStack findWand(Player player) {
+  /**
+   * Returns the hotbar (0-8) slot of the wand that should receive captured
+   * data. Wands stored in the main inventory or off-hand are deliberately
+   * ignored so they cannot overwrite a capture while the player fights with
+   * another weapon.
+   */
+  public static int findWandSlot(Player player) {
     if (player == null) {
-      return null;
+      return -1;
     }
-    ItemStack offHand = player.getInventory().getItemInOffHand();
-    if (isIllusionWand(offHand)) {
-      return offHand;
+    int heldSlot = player.getInventory().getHeldItemSlot();
+    if (isIllusionWand(player.getInventory().getItem(heldSlot))) {
+      return heldSlot;
     }
-    ItemStack mainHand = player.getInventory().getItemInMainHand();
-    if (isIllusionWand(mainHand)) {
-      return mainHand;
-    }
-    for (ItemStack stack : player.getInventory().getContents()) {
-      if (isIllusionWand(stack)) {
-        return stack;
+    for (int slot = 0; slot < 9; slot++) {
+      if (isIllusionWand(player.getInventory().getItem(slot))) {
+        return slot;
       }
     }
-    return null;
+    return -1;
+  }
+
+  public static boolean hasWandInHotbar(Player player) {
+    return findWandSlot(player) >= 0;
+  }
+
+  public static ItemStack findWand(Player player) {
+    int slot = findWandSlot(player);
+    if (slot < 0) {
+      return null;
+    }
+    return player.getInventory().getItem(slot);
+  }
+
+  /**
+   * Writes the wand back into its own inventory slot. Reading an ItemStack is
+   * not guaranteed to mutate the inventory copy on every platform, so captured
+   * PDC data is committed explicitly here; otherwise it can disappear the next
+   * time the player's inventory is loaded (for example after a relog).
+   */
+  private static void writeWand(Player player, ItemStack wand) {
+    if (player == null || wand == null) {
+      return;
+    }
+    int slot = findWandSlot(player);
+    if (slot < 0) {
+      return;
+    }
+    player.getInventory().setItem(slot, wand);
+  }
+
+  public static boolean hasCapturedMob(ItemStack itemStack) {
+    if (!isIllusionWand(itemStack) || STORED_MOB_KEY == null || STORED_PLAYER_NAME_KEY == null) {
+      return false;
+    }
+    ItemMeta itemMeta = itemStack.getItemMeta();
+    if (itemMeta == null) {
+      return false;
+    }
+    PersistentDataContainer container = itemMeta.getPersistentDataContainer();
+    return hasText(container.get(STORED_MOB_KEY, PersistentDataType.STRING))
+            || hasText(container.get(STORED_PLAYER_NAME_KEY, PersistentDataType.STRING));
+  }
+
+  private static boolean hasText(String value) {
+    return value != null && !value.isEmpty();
   }
 
   @EventHandler(priority = EventPriority.MONITOR)
@@ -152,6 +200,7 @@ public class IllusionWandAbility implements Listener {
     container.remove(STORED_MOB_KEY);
     container.remove(STORED_PIGLIN_VARIANT_KEY);
     wand.setItemMeta(itemMeta);
+    writeWand(killer, wand);
 
     killer.sendMessage(Component.text()
             .append(Component.text("» You captured ", NamedTextColor.DARK_RED))
@@ -166,6 +215,20 @@ public class IllusionWandAbility implements Listener {
 
   public static void storeCapturedMob(Player player, ItemStack wand, EntityType type,
                                       PiglinVariant variant) {
+    storeCapturedMob(player, wand, type, variant, true);
+  }
+
+  /**
+   * Captures a mob into a wand item that is not in the player's inventory yet
+   * (for example a menu reward). The edited stack is not written back to any
+   * existing wand slot.
+   */
+  public static void storeCapturedMobOnItem(Player player, ItemStack wand, EntityType type) {
+    storeCapturedMob(player, wand, type, null, false);
+  }
+
+  private static void storeCapturedMob(Player player, ItemStack wand, EntityType type,
+                                       PiglinVariant variant, boolean persistToInventory) {
     if (player == null || wand == null || type == null || !IllusionConfig.enabled()) {
       return;
     }
@@ -202,6 +265,9 @@ public class IllusionWandAbility implements Listener {
       container.remove(STORED_PIGLIN_VARIANT_KEY);
     }
     wand.setItemMeta(itemMeta);
+    if (persistToInventory) {
+      writeWand(player, wand);
+    }
 
     player.sendMessage(Component.text()
             .append(Component.text("» You captured a ", NamedTextColor.DARK_RED))
@@ -335,7 +401,7 @@ public class IllusionWandAbility implements Listener {
       }
       IllusionDisguiseManager.disguisePlayer(player, EntityType.PLAYER, target);
       if (IllusionDisguiseManager.isDisguised(player)) {
-        consumeIfNeeded(wand);
+        consumeIfNeeded(player, wand);
         return true;
       }
       return false;
@@ -360,13 +426,13 @@ public class IllusionWandAbility implements Listener {
     }
     IllusionDisguiseManager.disguisePlayer(player, type, null, variant);
     if (IllusionDisguiseManager.isDisguised(player)) {
-      consumeIfNeeded(wand);
+      consumeIfNeeded(player, wand);
       return true;
     }
     return false;
   }
 
-  private static void consumeIfNeeded(ItemStack wand) {
+  private static void consumeIfNeeded(Player player, ItemStack wand) {
     if (IllusionConfig.keepCapturedMob()) {
       return;
     }
@@ -379,6 +445,7 @@ public class IllusionWandAbility implements Listener {
     container.remove(STORED_PLAYER_NAME_KEY);
     container.remove(STORED_PIGLIN_VARIANT_KEY);
     wand.setItemMeta(itemMeta);
+    writeWand(player, wand);
   }
 
   public static void startAbilityCooldown(Player player) {
@@ -473,6 +540,11 @@ public class IllusionWandAbility implements Listener {
       return;
     }
     if (!IllusionDisguiseManager.isDisguised(player)) {
+      return;
+    }
+    if (!hasWandInHotbar(player)) {
+      player.sendActionBar(Component.text("The Wand of Illusion must be in your hotbar.",
+              NamedTextColor.GRAY));
       return;
     }
     if (CooldownManager.isOnCooldown(player.getUniqueId(), "mobAbility")) {

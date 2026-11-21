@@ -12,9 +12,6 @@ public class SeasonTwoMessages {
 
     public static final List<Component> TIDE_BREAKER = List.of(
             text("<dark_gray>A Legendary Trident that channels the ocean within the wielder."),
-            text("<gold>Sharpness <yellow>VII"),
-            text("<gray>Looting III"),
-            text("<gray>Sweeping Edge III"),
             Component.empty(),
             text("<white>Passive <gray>| Nautiluses gain <white>Resistance III <gray>& <white>Speed V <gray>while held."),
             text("<white>Passive <gray>| Gain permanent <white>Water Breathing <gray>while held."),
@@ -40,10 +37,6 @@ public class SeasonTwoMessages {
         return List.of(
                 text("<dark_gray>A Legendary sword carried by the Legendaries of the Deep Dark."),
                 text("<red>Kills: <kills>", killsTag),
-                Component.empty(),
-                text("<gold>Sharpness <yellow>VII"),
-                text("<gray>Looting III"),
-                text("<gray>Sweeping Edge III"),
                 Component.empty(),
                 text("<aqua><bold>ᴅᴇᴇᴘ ᴄᴏɴɴᴇᴄᴛɪᴏɴ <gray>| <red>0 ᴋɪʟʟꜱ"),
                 text("<gray>Gain <white>+25% Speed <gray>while standing on any Sculk block."),
@@ -75,9 +68,6 @@ public class SeasonTwoMessages {
     }
     public static final List<Component> WITHER_SYMBIOTE = List.of(
             text("<gray>It's ready to latch on and take the shape of a weapon."),
-            text("<gold>Sharpness <yellow>VII"),
-            text("<gray>Looting III"),
-            text("<gray>Sweeping Edge III"),
             Component.empty(),
             text("<white><bold>ꜱʏᴍʙɪᴏᴛᴇ ɪɴꜰᴇᴄᴛɪᴏɴ"),
             text("<dark_gray>⏱ <gray>40s <red>▸ <white>ᴏꜰꜰʜᴀɴᴅ"),
@@ -106,8 +96,6 @@ public class SeasonTwoMessages {
 
     public static final List<Component> OMEN = List.of(
             text("<dark_gray>A Legendary Spear imbued with the powers of the Trial Chambers."),
-            text("<gold>Sharpness <yellow>VII"),
-            text("<gray>Looting III"),
             Component.empty(),
             text("<dark_aqua><bold>ᴠᴀᴜʟᴛ ᴏᴍᴇɴ"),
             text("<dark_gray>⏱ <gray>35s <gold>▸ <gold>ᴏꜰꜰʜᴀɴᴅ"),
@@ -129,9 +117,6 @@ public class SeasonTwoMessages {
 
     public static final List<Component> DRAGONREND = List.of(
             text("<dark_gray>A Legendary Sword made from the Ender Dragon's heart"),
-            text("<gold>Sharpness VII"),
-            text("<gray>Looting III"),
-            text("<gray>Sweeping Edge III"),
             Component.empty(),
             text("<light_purple><bold>ʜʏᴘᴇʀsᴏɴɪᴄ sʟᴀsʜ"),
             text("<dark_gray>⌚ 40s <dark_purple>▹ ᴏғғʜᴀɴᴅ"),

@@ -61,4 +61,14 @@ public class AltarInstance {
         }
   }
 
+  /** Hides the ingredient/material labels while a ritual is running. */
+  public void removeHolograms() {
+    for (TextDisplay textDisplay : this.holograms) {
+      if (!textDisplay.isDead()) {
+        textDisplay.remove();
+      }
+    }
+    this.holograms.clear();
+  }
+
 }

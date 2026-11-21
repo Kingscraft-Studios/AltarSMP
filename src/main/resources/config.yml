@@ -19,6 +19,50 @@ give_dropped_head_to_killer: false # false means drop
 worldguard_support: false
 nimlot: false # dont touch this
 
+# ── Altar Crafting ───────────────────────────────────────────────────────────
+# Controls how players obtain legendaries from altars.
+#
+#   ORIGINAL - Instant craft, no requirements. (default)
+#   PLAYERS  - Crafting is locked until X players are online.
+#   RITUAL   - Crafting starts a timed ritual; when it ends the legendary is
+#              dropped above the STRUCTURE_BLOCK (where the item hologram was).
+#              Active rituals survive restarts via rituals.yml.
+#
+# Announcement text and sounds are hardcoded on purpose - only the toggles and
+# numbers below are configurable.
+altar-crafting:
+  mode: ORIGINAL # ORIGINAL | PLAYERS | RITUAL
+
+  # ── PLAYERS preset ────────────────────────────────────────────────────────
+  players:
+    # Online players required before altars can be used. 0 disables the gate.
+    required-players: 6
+    # Should operators count toward the requirement?
+    count-ops: true
+    # Broadcast when the server crosses / drops below the requirement.
+    announce: true
+    # Seconds between "need X players" messages to the same player (anti-spam).
+    locked-message-cooldown: 2
+
+  # ── RITUAL preset ─────────────────────────────────────────────────────────
+  ritual:
+    # Minutes the ritual runs before the legendary drops. Minimum 1.
+    duration-minutes: 5
+    # Broadcast who started it, the coordinates and the dimension.
+    announce-start: true
+    # Broadcast when the timer finishes and the item drops.
+    announce-completion: true
+    # Broadcast periodic countdown reminders.
+    announce-reminders: true
+    # Minutes between reminders. 0 disables reminders entirely.
+    reminder-interval-minutes: 1
+    # How large the floating legendary becomes during the ritual.
+    item-display-scale: 2.5
+    # Beam, expanding rings and sparks around the altar while the ritual runs.
+    ritual-particles: true
+    # Countdown boss bar shown to the whole server while the ritual runs.
+    ritual-bossbar: true
+
 bingoTime: 60 # in minutes
 leggingsTime: 30 # in minutes
 leggingsEventAnnounceTime: 60 # in seconds
@@ -34,9 +78,7 @@ copperLeggingsMaxDamage: 30
 copperChestplateDamage: 5
 copperHelmetStrengthAmplifier: 1
 
-killSystem: true # the levels for ancient blade, if off it will always have all the abilities
-
-sharpness: 7 # The sharpness level all mythicals have
+sharpness: 7 # The sharpness level all sharpness-capable mythicals are forced to use
 
 WardenHeartDropChance: 100 # chance (0-100) for a Warden to drop a Warden Heart
 DragonHeartDropChance: 100 # chance (0-100) for the Ender Dragon to drop a Dragon Heart
@@ -393,7 +435,9 @@ absorptionDamageLimit: 35
 illusion:
   enabled: true
   # Keep the captured mob in the wand after disguising.
-  keep-captured-mob: true
+  # false (default) = one-time use: capturing stores the mob and a successful
+  # disguise consumes it, so the wand is empty until you capture again.
+  keep-captured-mob: false
   # Cooldown (seconds) between mob abilities.
   ability-cooldown: 10
   # Seconds to hold right-click before the disguise triggers.
@@ -1217,8 +1261,8 @@ omen:
 ancientblade:
   unyielding_darkness_cooldown: 60
   unyielding_visual_radius: 6
-  unyielding_damage_radius: 2
-  unyielding_power: 2
+  unyielding_damage_radius: 2.5
+  unyielding_power: 6.0
 
   presence_cooldown: 45
   presence_duration: 10

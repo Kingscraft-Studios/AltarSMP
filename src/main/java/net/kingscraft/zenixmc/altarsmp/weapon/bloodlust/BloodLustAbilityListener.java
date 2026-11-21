@@ -237,8 +237,12 @@ public class BloodLustAbilityListener implements Listener {
       if (attributeInstance != null)
         attributeInstance.setBaseValue(0.4D); 
     }int i = plugin.getConfig().getInt("bloodTrailDuration", 15);
-    for (Player player : Bukkit.getOnlinePlayers())
-      player.hidePlayer(AltarSMP.getInstance(), paramPlayer);
+    for (Player player : Bukkit.getOnlinePlayers()) {
+      // Never hide the trail owner from themselves.
+      if (!player.equals(paramPlayer)) {
+        player.hidePlayer(AltarSMP.getInstance(), paramPlayer);
+      }
+    }
     BloodTrailInvisibilityTask bloodTrailInvisibilityTask = new BloodTrailInvisibilityTask(paramPlayer, i);
     WorldBorder worldBorder = Bukkit.createWorldBorder();
     {
@@ -269,8 +273,11 @@ public class BloodLustAbilityListener implements Listener {
     {
       if (attributeInstance2 != null)
         attributeInstance2.setBaseValue(0.6D); 
-    }for (Player player : Bukkit.getOnlinePlayers())
-      player.showPlayer(AltarSMP.getInstance(), paramPlayer);
+    }for (Player player : Bukkit.getOnlinePlayers()) {
+      if (!player.equals(paramPlayer)) {
+        player.showPlayer(AltarSMP.getInstance(), paramPlayer);
+      }
+    }
     {
       if (AltarSMP.getInstance().getConfig().getBoolean("bloodlustBorderLogic", true))
         paramPlayer.setWorldBorder(null); 

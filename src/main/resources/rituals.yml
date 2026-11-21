@@ -1,0 +1,4 @@
+# Active RITUAL preset crafts. Managed automatically by the plugin.
+# Each entry stores the altar location, starter, absolute expiry timestamp and
+# the serialized legendary to drop. Do not edit while the server is running.
+rituals: {}

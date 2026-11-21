@@ -96,7 +96,7 @@ public class CrazySelectorMenuListener implements Listener {
               // The menu item comes from CustomItem's cached stack. Clone it first
               // so the WARDEN capture never leaks into every future wand.
               itemStack = itemStack.clone();
-              IllusionWandAbility.storeCapturedMob(player, itemStack, EntityType.WARDEN);
+              IllusionWandAbility.storeCapturedMobOnItem(player, itemStack, EntityType.WARDEN);
             }
           }player.getInventory().addItem(itemStack);
           CooldownManager.setCooldown(player.getUniqueId(), "open", 0.0D);

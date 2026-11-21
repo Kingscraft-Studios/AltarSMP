@@ -72,19 +72,16 @@ public class KnightfallListener implements Listener {
   }
 
   public static boolean isKnightfall(ItemStack paramItemStack) {
-    {
-      if (paramItemStack == null)
-        return false; 
-    }
+    if (paramItemStack == null)
+      return false;
 
     ItemMeta itemMeta = paramItemStack.getItemMeta();
+    if (itemMeta == null)
+      return false;
 
-    {
-      if (itemMeta == null)
-        return false; 
-    }
-
-    return itemMeta.getPersistentDataContainer().equals(CustomItemRegistry.getKnightfall(null, false).getItemMeta().getPersistentDataContainer());
+    return itemMeta.getPersistentDataContainer().has(
+        new org.bukkit.NamespacedKey(AltarSMP.getInstance(), "knightfall"),
+        org.bukkit.persistence.PersistentDataType.BOOLEAN);
   }
 
   @EventHandler

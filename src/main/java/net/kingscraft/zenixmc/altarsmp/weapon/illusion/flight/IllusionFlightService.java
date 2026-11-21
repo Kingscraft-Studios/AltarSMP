@@ -79,6 +79,31 @@ public final class IllusionFlightService {
     STATES.put(id, new FlightState(previousAllowFlight, previousFlying, previousFlySpeed, task));
   }
 
+  /**
+   * Re-applies the flight permission after the server processes a landing.
+   * When a player stops flying, vanilla clears {@code allowFlight}; if that is
+   * not restored on the next tick the disguise can never take off again.
+   */
+  public static void rearm(Player player) {
+    if (player == null || !player.isOnline() || !STATES.containsKey(player.getUniqueId())) {
+      return;
+    }
+    if (!IllusionDisguiseManager.isDisguised(player)) {
+      return;
+    }
+    GameMode mode = player.getGameMode();
+    if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR) {
+      return;
+    }
+    if (!player.getAllowFlight()) {
+      player.setAllowFlight(true);
+    }
+    // Always write the fly speed: CraftPlayer#setFlySpeed resends the ability
+    // packet, which also re-syncs flight permission to the client after a
+    // landing. Without that packet the client can believe flight is disabled.
+    player.setFlySpeed((float) IllusionConfig.flySpeed());
+  }
+
   public static void clear(Player player) {
     if (player == null) {
       return;

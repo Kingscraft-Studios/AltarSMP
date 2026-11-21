@@ -41,29 +41,39 @@ public class CrimsonBiteTask extends BukkitRunnable {
 
   public void run() {
     if (!this.victim.isDead()) {
-      NamespacedKey namespacedKey = new NamespacedKey(VampireListener.plugin, "crimson_bite_" + java.util.UUID.randomUUID());
-      AttributeInstance attributeInstance1 = this.victim.getAttribute(Attribute.MAX_HEALTH);
-      AttributeModifier attributeModifier1 = new AttributeModifier(namespacedKey, -this.healthSteal, AttributeModifier.Operation.ADD_NUMBER);
-      attributeInstance1.addModifier(attributeModifier1);
-      AttributeInstance attributeInstance2 = this.attacker.getAttribute(Attribute.MAX_HEALTH);
-      AttributeModifier attributeModifier2 = new AttributeModifier(namespacedKey, this.healthSteal, AttributeModifier.Operation.ADD_NUMBER);
-      attributeInstance2.addModifier(attributeModifier2);
-      if (this.victim instanceof Player player) {
+      // Drop stale modifiers from earlier bites/sessions before applying new
+      // ones so the health drain can never accumulate across relogs.
+      CrimsonBiteManager.cleanup(this.victim);
+      CrimsonBiteManager.cleanup(this.attacker);
+
+      NamespacedKey key = CrimsonBiteManager.biteKey(this.attacker, this.victim);
+      AttributeInstance victimHealth = this.victim.getAttribute(Attribute.MAX_HEALTH);
+      AttributeInstance attackerHealth = this.attacker.getAttribute(Attribute.MAX_HEALTH);
+      if (victimHealth != null && attackerHealth != null) {
+        AttributeModifier victimModifier = new AttributeModifier(key, -this.healthSteal, AttributeModifier.Operation.ADD_NUMBER);
+        AttributeModifier attackerModifier = new AttributeModifier(key, this.healthSteal, AttributeModifier.Operation.ADD_NUMBER);
+        victimHealth.addTransientModifier(victimModifier);
+        attackerHealth.addTransientModifier(attackerModifier);
+        if (this.victim.getHealth() > victimHealth.getValue()) {
+          this.victim.setHealth(victimHealth.getValue());
+        }
+        if (this.victim instanceof Player player) {
           BossBarManager.createBar(player, LegacyComponentSerializer.legacySection().serialize(Component.text()
             .append(Component.text("!! ", NamedTextColor.DARK_RED))
             .append(Component.text("BITTEN ", NamedTextColor.RED))
             .append(Component.text("!!", NamedTextColor.DARK_RED))
             .build()), this.durationSeconds, NamedTextColor.RED, BarColor.RED);
-      } 
-      (new CrimsonBiteModifierTask(this, attributeInstance1, attributeModifier1, attributeInstance2, attributeModifier2)).runTaskLater(VampireListener.plugin, this.durationSeconds * 20L);
-      this.victim.getWorld().playSound(this.victim.getLocation(), Sound.BLOCK_SWEET_BERRY_BUSH_BREAK, 1.0F, 1.0F);
-      this.victim.getWorld().spawnParticle(Particle.BLOCK, this.victim.getLocation().add(0.0D, 1.0D, 0.0D), 50, 0.5D, 0.8D, 0.5D, 0.1D, Material.REDSTONE_BLOCK.createBlockData());
-      Particle.DustOptions dustOptions = new Particle.DustOptions(Color.RED, 2.0F);
-      this.victim.getWorld().spawnParticle(Particle.DUST, this.victim.getLocation().add(0.0D, 1.0D, 0.0D), 30, 0.3D, 0.5D, 0.3D, 0.1D, dustOptions);
-    } 
+        }
+        (new CrimsonBiteModifierTask(key, this.victim.getUniqueId(), victimModifier,
+            this.attacker.getUniqueId(), attackerModifier))
+            .runTaskLater(VampireListener.plugin, this.durationSeconds * 20L);
+        this.victim.getWorld().playSound(this.victim.getLocation(), Sound.BLOCK_SWEET_BERRY_BUSH_BREAK, 1.0F, 1.0F);
+        this.victim.getWorld().spawnParticle(Particle.BLOCK, this.victim.getLocation().add(0.0D, 1.0D, 0.0D), 50, 0.5D, 0.8D, 0.5D, 0.1D, Material.REDSTONE_BLOCK.createBlockData());
+        Particle.DustOptions dustOptions = new Particle.DustOptions(Color.RED, 2.0F);
+        this.victim.getWorld().spawnParticle(Particle.DUST, this.victim.getLocation().add(0.0D, 1.0D, 0.0D), 30, 0.3D, 0.5D, 0.3D, 0.1D, dustOptions);
+      }
+    }
     CooldownManager.setCooldown(this.attacker.getUniqueId(), "crimsonBite", this.cooldownSeconds);
     BossBarManager.createBar(this.attacker, "Crimson Bite", this.cooldownSeconds, NamedTextColor.YELLOW);
   }
-
-
 }

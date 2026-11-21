@@ -32,6 +32,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 import java.util.HashMap;
 import net.kingscraft.zenixmc.altarsmp.AltarSMP;
@@ -43,11 +44,11 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
 
   public static final String VAMPIRE;
 
-  public static final FileConfiguration config;
+  public static FileConfiguration config;
 
-  public static final double backstabDamage;
+  public static double backstabDamage;
 
-  public static final boolean allVampiresAndPalerotsInfectHumans;
+  public static boolean allVampiresAndPalerotsInfectHumans;
 
   public static boolean eventEnabled;
 
@@ -88,11 +89,30 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
     } 
   }
 
+  private static BukkitTask sunDamageTask;
+
+  /** Starts or stops the sun/moon task so it always matches eventEnabled. */
+  public static void syncSunDamageTask() {
+    if (!eventEnabled) {
+      stopSunDamageTask();
+      return;
+    }
+    if (sunDamageTask != null && !sunDamageTask.isCancelled()) {
+      return;
+    }
+    sunDamageTask = new VampireSunAndMoonTask().runTaskTimer(AltarSMP.getInstance(), 0L, 20L);
+  }
+
+  public static void stopSunDamageTask() {
+    if (sunDamageTask == null) {
+      return;
+    }
+    sunDamageTask.cancel();
+    sunDamageTask = null;
+  }
+
   public static void startSunDamageTask() {
-    {
-      if (!eventEnabled)
-        return; 
-    }(new VampireSunAndMoonTask()).runTaskTimer(AltarSMP.getInstance(), 0L, 20L);
+    syncSunDamageTask();
   }
 
   public static boolean isExposedToSun(Player paramPlayer) {
@@ -285,6 +305,7 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
 
   public static void endVampireEvent(String paramString) {
     eventEnabled = false;
+    stopSunDamageTask();
     config.set("vampire_event_enabled", false);
 
     // Clean switch expression to determine the winner string
@@ -345,6 +366,7 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
       }
       config.set("vampire_event_enabled", eventEnabled);
       AltarSMP.getInstance().saveConfig();
+      syncSunDamageTask();
       return true;
     }
 
@@ -414,16 +436,21 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
 
 
 
-  static {
+  /** Re-reads the vampire values from the current config.yml after a reload. */
+  public static void reloadConfigValues() {
     config = AltarSMP.getInstance().getConfig();
     backstabDamage = config.getDouble("backstab_damage", 2.0D);
     allVampiresAndPalerotsInfectHumans = config.getBoolean("all_vampires_and_palerots_infect_humans", true);
     eventEnabled = config.getBoolean("vampire_event_enabled", false);
-    playerTypes = new HashMap<>();
     vampireWinner = config.getString("vampire_winner", null);
+  }
+
+  static {
+    playerTypes = new HashMap<>();
     bloodMoonAnnounced = false;
     PALE = "PALE";
     VAMPIRE = "VAMPIRE";
+    reloadConfigValues();
   }
 
 }

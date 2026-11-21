@@ -58,6 +58,10 @@ public class CrazyRandomizerListener implements Listener {
 
   public static void activateRandomizer(Player paramPlayer) {
     List<ItemStack> list = CustomItem.getRollingDropItems();
+    if (list.isEmpty()) {
+      paramPlayer.sendMessage(Component.text("No weapons are configured for rolling.", NamedTextColor.RED));
+      return;
+    }
     startRandomizerAnimation(paramPlayer, list);
   }
 
