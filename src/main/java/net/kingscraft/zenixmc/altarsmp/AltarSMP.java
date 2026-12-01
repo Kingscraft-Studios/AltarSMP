@@ -10,10 +10,12 @@ import java.util.UUID;
 import net.kingscraft.zenixmc.altarsmp.altarS2.AltarS2;
 import net.kingscraft.zenixmc.altarsmp.altarS2.weapon.amethyst.AmethystToolListener;
 import net.kingscraft.zenixmc.altarsmp.command.*;
+import net.kingscraft.zenixmc.altarsmp.core.luckperms.LuckPermsHook;
 import net.kingscraft.zenixmc.altarsmp.core.update.UpdateChecker;
 import net.kingscraft.zenixmc.altarsmp.core.update.UpdateNotifier;
 import net.kingscraft.zenixmc.altarsmp.weapon.knightfall.KnightFallKillTracker;
 import net.kingscraft.zenixmc.altarsmp.weapon.knightfall.KnightfallListener;
+import net.kingscraft.zenixmc.altarsmp.weapon.knightfall.command.KnightfallCommand;
 import net.kingscraft.zenixmc.altarsmp.core.KillTracker;
 import net.kingscraft.zenixmc.altarsmp.core.KillType;
 import net.kingscraft.zenixmc.altarsmp.weapon.crazy.CrazySlotsListener;
@@ -123,6 +125,8 @@ public final class AltarSMP extends JavaPlugin implements Listener {
          var10.printStackTrace();
       }
 
+      LuckPermsHook.init();
+
       this.bloodLustKillTracker = new KillTracker(this, KillType.BLOODLUST);
       this.knightFallKillTracker = new KnightFallKillTracker(this);
       this.altarConfigManager = new AltarManager(this);
@@ -155,6 +159,10 @@ public final class AltarSMP extends JavaPlugin implements Listener {
       Bukkit.getPluginManager().registerEvents(EARTH_GAUNTLET, this);
       Bukkit.getPluginManager().registerEvents(DARK_BLADE, this);
       Bukkit.getPluginManager().registerEvents(new KnightfallEnchantmentListener(), this);
+      KnightfallCommand knightfallCommand = new KnightfallCommand();
+      Bukkit.getPluginManager().registerEvents(knightfallCommand, this);
+      this.getCommand("knightfall").setExecutor(knightfallCommand);
+      this.getCommand("knightfall").setTabCompleter(knightfallCommand);
       Bukkit.getPluginManager().registerEvents(new EclipseAbility(), this);
 
       BoneBladeAbility boneBladeAbility = new BoneBladeAbility();
@@ -323,6 +331,7 @@ public final class AltarSMP extends JavaPlugin implements Listener {
 
    @Override
    public void onDisable() {
+      LuckPermsHook.shutdown();
       AltarS2.shutdown();
 
       // Make sure no temporary bite modifiers are written into player data.

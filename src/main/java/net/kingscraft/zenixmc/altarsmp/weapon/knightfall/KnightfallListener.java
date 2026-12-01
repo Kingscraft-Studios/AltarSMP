@@ -165,13 +165,18 @@ public class KnightfallListener implements Listener {
       if (!isKnightfall(player.getInventory().getItemInMainHand()))
         return; 
     }
+    int before = this.killTracker.getKillCount(player);
     this.killTracker.incrementKillCount(player);
-    player.sendMessage(Component.text("Knightfall is now at " + this.killTracker.getKillCount(player) + " kills", NamedTextColor.RED));
+    int kills = this.killTracker.getKillCount(player);
+    player.sendMessage(Component.text("Knightfall is now at " + kills + " kills", NamedTextColor.RED));
     ItemStack itemStack = player.getInventory().getItemInMainHand();
-    ItemMeta itemMeta = itemStack.getItemMeta();
-    itemMeta.lore(CustomItemRegistry.getKnightfall(player, false).getItemMeta().lore());
-    itemMeta.setCustomModelDataComponent(CustomItemRegistry.getKnightfall(player, false).getItemMeta().getCustomModelDataComponent());
-    itemStack.setItemMeta(itemMeta);
+    KnightfallEnchantments.apply(player, itemStack);
+    if (before < 2 && kills >= 2) {
+      player.sendMessage(Component.text("Knightfall unlocked Wind Burst I!", NamedTextColor.GOLD));
+    }
+    if (before < 8 && kills >= 8) {
+      player.sendMessage(Component.text("Knightfall path unlocked! Run /knightfall path to choose Density V or Breach IV.", NamedTextColor.GOLD));
+    }
     player.getInventory().setItemInMainHand(itemStack);
   }
 

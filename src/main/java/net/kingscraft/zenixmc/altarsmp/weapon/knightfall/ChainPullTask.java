@@ -16,10 +16,13 @@ public class ChainPullTask extends BukkitRunnable {
 
   public final Player puller;
 
+  private final ItemStack chainItem;
+
   public ChainPullTask(LivingEntity paramLivingEntity, Player paramPlayer) {
         this.victim = paramLivingEntity;
         this.puller = paramPlayer;
         this.ticks = 0;
+        this.chainItem = new ItemStack(ItemUtility.getChainMaterial());
   }
 
   public void run() {
@@ -42,7 +45,7 @@ public class ChainPullTask extends BukkitRunnable {
             double d1;
             for (d1 = 0.0D; d1 < d; d1 += 0.1D) {
               Location location = location1.clone().add(vector2.clone().multiply(d1));
-              location.getWorld().spawnParticle(Particle.ITEM, location, 0, 0.0D, 0.0D, 0.0D, 0.0D, new ItemStack(ItemUtility.getChainMaterial()));
+              location.getWorld().spawnParticle(Particle.ITEM, location, 0, 0.0D, 0.0D, 0.0D, 0.0D, this.chainItem);
             }
           }
           Vector vector3 = this.puller.getLocation().toVector().subtract(this.victim.getLocation().toVector()).normalize();

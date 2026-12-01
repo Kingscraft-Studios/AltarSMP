@@ -14,11 +14,32 @@ import net.kingscraft.zenixmc.altarsmp.AltarSMP;
 
 public class ItemUtility {
 
+  private static final Material CHAIN_MATERIAL = resolveChainMaterial();
+
   private static int getMinorVersion() {
     String version = Bukkit.getMinecraftVersion();
     String[] parts = version.split("\\.");
 
-    return parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+    if (parts.length == 0)
+      return 0;
+
+    try {
+      int first = Integer.parseInt(parts[0]);
+      if (first == 1 && parts.length > 1)
+        return Integer.parseInt(parts[1]);
+      return first;
+    } catch (NumberFormatException ignored) {
+      return 0;
+    }
+  }
+
+  private static Material resolveChainMaterial() {
+    for (String name : new String[]{"IRON_CHAIN", "CHAIN"}) {
+      Material material = Material.matchMaterial(name, false);
+      if (material != null)
+        return material;
+    }
+    throw new IllegalStateException("No chain material is available on this server version.");
   }
 
   public static void spawnFlashParticle(Location location) {
@@ -26,11 +47,7 @@ public class ItemUtility {
   }
 
   public static Material getChainMaterial() {
-    if (getMinorVersion() >= 10) {
-      return Material.IRON_CHAIN;
-    }
-
-    return Material.valueOf("CHAIN");
+    return CHAIN_MATERIAL;
   }
 
   public static void setConsumableData(ItemStack itemStack, String configKey) {

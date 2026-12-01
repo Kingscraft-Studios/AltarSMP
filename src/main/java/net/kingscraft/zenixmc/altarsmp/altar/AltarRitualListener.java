@@ -63,7 +63,7 @@ public class AltarRitualListener implements Listener {
     CONTAGION_SIGNAL_HEALTH = AltarSMP.getInstance().getConfig().getInt("contagion_signal_health", 50);
   }
 
-  public static HashMap<Interaction, Integer> contagionInteractions;
+  public static final HashMap<Interaction, Integer> contagionInteractions = new HashMap<>();
 
 
   public AltarRitualListener(AltarController altarController) {
@@ -193,8 +193,8 @@ public class AltarRitualListener implements Listener {
   public static void startContagionRitual(Location paramLocation, Player paramPlayer) {
     Location location = paramLocation.clone();
     String str1 = VampireEventManager.getPlayerType(paramPlayer);
-    if (str1.isEmpty())
-      str1 = "HUMAN"; 
+    if (str1 == null || str1.isEmpty())
+      str1 = "HUMAN";
     World world = paramLocation.getWorld();
     ItemDisplay itemDisplay = (ItemDisplay)world.spawnEntity(location, EntityType.ITEM_DISPLAY);
     itemDisplay.setItemStack(CustomItemRegistry.getContagionSignal());

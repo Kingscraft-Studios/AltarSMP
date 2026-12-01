@@ -13,10 +13,14 @@ description: >
 softdepend:
   - WorldGuard
   - WorldEdit
+  - LuckPerms
 
 permissions:
   altar.admin:
     default: op
+  altar.knightfall:
+    description: "Choose your Knightfall mace enchant path"
+    default: true
 commands:
   bingo:
     description: "Bingo command"
@@ -48,5 +52,8 @@ commands:
     description: "Untrust"
   setkills:
     permission: op
+  knightfall:
+    description: "Choose your Knightfall mace enchant path"
+    permission: altar.knightfall
   vampire:
     permission: op

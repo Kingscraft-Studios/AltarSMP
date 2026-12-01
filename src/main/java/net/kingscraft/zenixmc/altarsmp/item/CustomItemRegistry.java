@@ -23,7 +23,7 @@ import org.bukkit.inventory.meta.components.EquippableComponent;
 import org.bukkit.persistence.PersistentDataType;
 import net.kingscraft.zenixmc.altarsmp.AltarSMP;
 import net.kingscraft.zenixmc.altarsmp.weapon.illusion.util.IllusionConfig;
-import net.kingscraft.zenixmc.altarsmp.weapon.knightfall.KnightFallKillTracker;
+import net.kingscraft.zenixmc.altarsmp.weapon.knightfall.KnightfallEnchantments;
 import net.kingscraft.zenixmc.altarsmp.util.ColorUtil;
 
 public class CustomItemRegistry {
@@ -31,9 +31,7 @@ public class CustomItemRegistry {
   public static int quickChargeLevel = AltarSMP.getInstance().getConfig().getInt("preEnchantedVulcanQuickchargeLevel", 1);
 
   /** Sharpness level every sharpness-capable mythical is forced to use. */
-  public static int sharpnessLevel() {
-    return Math.max(1, Math.min(255, AltarSMP.getInstance().getConfig().getInt("sharpness", 7)));
-  }
+  public static int sharpnessLevel = Math.clamp(AltarSMP.getInstance().getConfig().getInt("sharpness", 7), 1, 255);
 
   private static final TextColor COPPER = TextColor.color(0xB06736);
 
@@ -136,7 +134,7 @@ public class CustomItemRegistry {
         TextColor.color(0xf5e5c6), TextColor.color(0xf4dcb4), TextColor.color(0xf3d4a9),
         TextColor.color(0xf3d9a7)));
     itemMeta.lore(SeasonOneMessages.BONE_BLADE);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     setCustomModelData(itemMeta, 1);
@@ -212,7 +210,7 @@ public class CustomItemRegistry {
     {
       if (paramBoolean)
         (AltarSMP.getInstance()).bloodLustKillTracker.setKillCount(paramPlayer, 10);
-    }itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    }itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.FIRE_ASPECT, 2, true);
     setCustomModelData(itemMeta, 3);
     itemMeta.displayName(gradientBold("Bloodlust",
@@ -241,7 +239,7 @@ public class CustomItemRegistry {
         TextColor.color(0xddffff), TextColor.color(0xe7ffff), TextColor.color(0xf1ffff),
         TextColor.color(0xffffff), TextColor.color(0xf1ffff), TextColor.color(0xe7ffff),
         TextColor.color(0xddffff), TextColor.color(0xd3ffff), TextColor.color(0xc9ffff)));
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.lore(SeasonOneMessages.FROST_SCYTHE);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "frost"));
@@ -263,7 +261,7 @@ public class CustomItemRegistry {
     itemMeta.lore(SeasonOneMessages.ILLUSION_WAND);
     setCustomModelData(itemMeta, 2);
     itemMeta.setUnbreakable(true);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "purple"));
     itemStack.setItemMeta(itemMeta);
@@ -295,7 +293,7 @@ public class CustomItemRegistry {
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.setUnbreakable(true);
     setCustomModelData(itemMeta, 6);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.FIRE_ASPECT, 2, true);
     itemMeta.lore(SeasonOneMessages.HYPERION);
@@ -316,7 +314,7 @@ public class CustomItemRegistry {
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.lore(SeasonOneMessages.NIGHTPIERCER);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     setCustomModelData(itemMeta, 5);
@@ -338,7 +336,7 @@ public class CustomItemRegistry {
         return pureBlade;
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.lore(SeasonOneMessages.PURE_BLADE);
@@ -357,7 +355,7 @@ public class CustomItemRegistry {
         return earthGauntlet;
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.lore(SeasonOneMessages.EARTH_GAUNTLET);
@@ -377,7 +375,7 @@ public class CustomItemRegistry {
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.lore(SeasonOneMessages.WITHERED_BONE);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     setCustomModelData(itemMeta, 9);
@@ -395,7 +393,7 @@ public class CustomItemRegistry {
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.lore(SeasonOneMessages.SHADOW_BLADE);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     setCustomModelData(itemMeta, 10);
@@ -417,7 +415,7 @@ public class CustomItemRegistry {
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_SWORD);
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.lore(SeasonOneMessages.CUTLASS);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     setCustomModelData(itemMeta, 11);
     itemMeta.setUnbreakable(true);
@@ -435,7 +433,7 @@ public class CustomItemRegistry {
     }ItemStack itemStack = new ItemStack(Material.NETHERITE_AXE);
     ItemMeta itemMeta = itemStack.getItemMeta();
     itemMeta.lore(SeasonOneMessages.PALADIN_AXE);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.EFFICIENCY, 5, true);
     setCustomModelData(itemMeta, 2);
     itemMeta.setUnbreakable(true);
@@ -460,7 +458,7 @@ public class CustomItemRegistry {
     setCustomModelData(itemMeta, 12);
     itemMeta.lore(SeasonOneMessages.WINDWEAVER);
     itemMeta.setUnbreakable(true);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "pure"));
@@ -500,7 +498,7 @@ public class CustomItemRegistry {
     setCustomModelData(itemMeta, 13);
     itemMeta.lore(SeasonOneMessages.ECHO);
     itemMeta.setUnbreakable(true);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "ancient"));
@@ -519,13 +517,28 @@ public class CustomItemRegistry {
     setCustomModelData(itemMeta, 14);
     itemMeta.lore(SeasonOneMessages.ECLIPSE);
     itemMeta.setUnbreakable(true);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "pure"));
     itemStack.setItemMeta(itemMeta);
     eclipse = itemStack;
     return itemStack;
+  }
+
+  /** Refreshes the kill-based model data and lore on an existing Knightfall meta. */
+  public static void applyKnightfallDisplay(ItemMeta itemMeta, int kills) {
+    if (itemMeta == null) {
+      return;
+    }
+    if (kills >= 10) {
+      setCustomModelData(itemMeta, 3);
+    } else if (kills >= 4) {
+      setCustomModelData(itemMeta, 2);
+    } else {
+      setCustomModelData(itemMeta, 1);
+    }
+    itemMeta.lore(SeasonOneMessages.getKnightfallLore(kills));
   }
 
   public static ItemStack getKnightfall(Player paramPlayer, boolean paramBoolean) {
@@ -537,8 +550,10 @@ public class CustomItemRegistry {
     ItemMeta itemMeta = itemStack.getItemMeta();
     int kills = 0;
 
-    if (paramBoolean || KnightFallKillTracker.bool) {
-      AltarSMP.getInstance().knightFallKillTracker.setKillCount(paramPlayer, 10);
+    if (paramBoolean) {
+      if (paramPlayer != null) {
+        AltarSMP.getInstance().knightFallKillTracker.setKillCount(paramPlayer, 10);
+      }
       itemMeta.addEnchant(Enchantment.WIND_BURST, 1, true);
       itemMeta.addEnchant(Enchantment.DENSITY, 5, true);
       kills = 10;
@@ -548,24 +563,14 @@ public class CustomItemRegistry {
       kills = AltarSMP.getInstance().knightFallKillTracker.getKillCount(paramPlayer);
     }
 
-    if (kills >= 10) {
-      setCustomModelData(itemMeta, 3);
-    } else if (kills >= 4) {
-      setCustomModelData(itemMeta, 2);
-    } else {
-      setCustomModelData(itemMeta, 1);
-    }
-
+    applyKnightfallDisplay(itemMeta, kills);
     itemMeta.displayName(Component.text("Knightfall", NamedTextColor.WHITE, TextDecoration.BOLD));
-
-    // Set lore directly with replaced kills
-    itemMeta.lore(SeasonOneMessages.getKnightfallLore(kills));
-
     itemMeta.setUnbreakable(true);
     itemMeta.setTooltipStyle(new NamespacedKey("minecraft", "pure"));
     itemMeta.getPersistentDataContainer().set(new NamespacedKey("altarsmp", "knightfall"), PersistentDataType.BOOLEAN, true);
 
     itemStack.setItemMeta(itemMeta);
+    KnightfallEnchantments.apply(paramPlayer, itemStack);
     knightfall = itemStack;
     return itemStack;
   }
@@ -891,7 +896,7 @@ public class CustomItemRegistry {
       return itemStack;
     itemMeta.displayName(ColorUtil.gradient(displayName, fromHex, toHex));
     itemMeta.lore(lore);
-    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+    itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     itemMeta.addEnchant(Enchantment.LOOTING, 3, true);
     itemMeta.addEnchant(Enchantment.SWEEPING_EDGE, 3, true);
     itemMeta.setUnbreakable(true);
@@ -958,7 +963,7 @@ public class CustomItemRegistry {
     }
     // Axe/pickaxe and any other sharpness-capable tool use the same level.
     if (Enchantment.SHARPNESS.canEnchantItem(itemStack)) {
-      itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel(), true);
+      itemMeta.addEnchant(Enchantment.SHARPNESS, sharpnessLevel, true);
     }
     itemStack.setItemMeta(itemMeta);
     return itemStack;

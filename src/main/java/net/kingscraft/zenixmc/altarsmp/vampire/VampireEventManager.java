@@ -3,8 +3,10 @@ package net.kingscraft.zenixmc.altarsmp.vampire;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -36,6 +38,7 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 import java.util.HashMap;
 import net.kingscraft.zenixmc.altarsmp.AltarSMP;
+import net.kingscraft.zenixmc.altarsmp.core.luckperms.LuckPermsHook;
 import net.kingscraft.zenixmc.altarsmp.item.CustomItemRegistry;
 import org.jetbrains.annotations.NotNull;
 
@@ -48,8 +51,6 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
 
   public static double backstabDamage;
 
-  public static boolean allVampiresAndPalerotsInfectHumans;
-
   public static boolean eventEnabled;
 
   public static File vampireFile;
@@ -60,7 +61,19 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
 
   public static String vampireWinner;
 
-  public static boolean bloodMoonAnnounced;
+  private static final Set<UUID> bloodMoonAnnouncedWorlds = new HashSet<>();
+
+  public static boolean markBloodMoonAnnounced(World world) {
+    return bloodMoonAnnouncedWorlds.add(world.getUID());
+  }
+
+  public static void clearBloodMoonAnnouncement(World world) {
+    bloodMoonAnnouncedWorlds.remove(world.getUID());
+  }
+
+  public static void resetBloodMoonAnnouncements() {
+    bloodMoonAnnouncedWorlds.clear();
+  }
 
 
   public static void loadVampireData() {
@@ -130,49 +143,42 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
   }
 
   @EventHandler
-  public void onPlayerDeath(PlayerDeathEvent paramPlayerDeathEvent) {
-    {
-      if (!eventEnabled)
-        return; 
-    }Player player1 = paramPlayerDeathEvent.getPlayer();
-    Player player2 = player1.getKiller();
-    {
-      if (player2 == null)
-        return; 
-    }ItemStack itemStack = player2.getInventory().getItemInMainHand();
-    {
-      if (allVampiresAndPalerotsInfectHumans) {
-        {
-          if (isPale(player2)) {
-            setPale(player1);
-          } else {
-            {
-              if (isVampire(player2)) {
-                setVampire(player1);
-              } else {
-                {
-                  if (isSpecialPlayer(player2))
-                    removePlayerType(player1);
-                }} 
-            }} 
-        }} else {
-        {
-          if (AltarSMP.areSimilar(itemStack, CustomItemRegistry.getHyperion())) {
-            setHuman(player1);
-          } else {
-            {
-              if (AltarSMP.areSimilar(itemStack, CustomItemRegistry.getNightpiercer())) {
-                setVampire(player1);
-              } else {
-                {
-                  if (player1.hasPotionEffect(PotionEffectType.LUCK))
-                    {
-                      if (player1.getPotionEffect(PotionEffectType.LUCK).getAmplifier() == 1)
-                        setPale(player1);
-                    }}} 
-            }} 
-        }} 
-    }}
+  public void onPlayerDeath(PlayerDeathEvent event) {
+    if (!eventEnabled)
+      return;
+
+    Player victim = event.getPlayer();
+    Player killer = victim.getKiller();
+    if (killer == null)
+      return;
+
+    ItemStack weapon = killer.getInventory().getItemInMainHand();
+
+    if (AltarSMP.areSimilar(weapon, CustomItemRegistry.getHyperion())) {
+      if (isVampire(victim) || isPale(victim))
+        setHuman(victim);
+      return;
+    }
+
+    if (AltarSMP.areSimilar(weapon, CustomItemRegistry.getNightpiercer())) {
+      setVampire(victim);
+      return;
+    }
+
+    if (isPale(killer)) {
+      setPale(victim);
+      return;
+    }
+
+    if (isVampire(killer)) {
+      setVampire(victim);
+      return;
+    }
+
+    if (victim.hasPotionEffect(PotionEffectType.LUCK)
+        && victim.getPotionEffect(PotionEffectType.LUCK).getAmplifier() == 1)
+      setPale(victim);
+  }
 
   @EventHandler
   public void onEntityDamageByEntity(EntityDamageByEntityEvent paramEntityDamageByEntityEvent) {
@@ -208,27 +214,29 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
   @EventHandler
   public void onPlayerJoin(PlayerJoinEvent paramPlayerJoinEvent) {
     Player player = paramPlayerJoinEvent.getPlayer();
-    {
-      if (!playerTypes.containsKey(player.getUniqueId()))
-        {
-          if (vampireWinner != null)
-            setPlayerType(player, vampireWinner);
-        }}
-    getPlayerType(player);
+    if (!playerTypes.containsKey(player.getUniqueId()) && vampireWinner != null) {
+      setPlayerType(player, vampireWinner);
+    } else {
+      updatePlayerDisplay(player);
+    }
   }
 
   public static void updatePlayerDisplay(Player paramPlayer) {
+    if (LuckPermsHook.isEnabled()) {
+      LuckPermsHook.applyType(paramPlayer, getPlayerType(paramPlayer));
+      return;
+    }
     updateDisplay(paramPlayer);
   }
   public static void updateDisplay(Player paramPlayer) {
     Scoreboard scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
-    String str1 = "dw_" + paramPlayer.getName();
-    Team team = scoreboard.getTeam(str1);
-    if (team == null) {
-      team = scoreboard.registerNewTeam(str1);
-      team.addEntry(paramPlayer.getName());
-    }
     String str2 = paramPlayer.getName();
+    String teamName = "dw_" + str2;
+    Team existing = scoreboard.getTeam(teamName);
+    if (existing != null)
+      existing.unregister();
+    Team team = scoreboard.registerNewTeam(teamName);
+    team.addEntry(str2);
     {
       if (isPale(paramPlayer)) {
         team.color(NamedTextColor.YELLOW);
@@ -255,21 +263,16 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
 
   public static void setPale(Player paramPlayer) {
     setPlayerType(paramPlayer, "PALE");
-    getPlayerType(paramPlayer);
-    updatePlayerDisplay(paramPlayer);
     paramPlayer.sendMessage(Component.text("You are now a pale rot", NamedTextColor.YELLOW));
   }
 
   public static void setVampire(Player paramPlayer) {
     setPlayerType(paramPlayer, "VAMPIRE");
-    getPlayerType(paramPlayer);
-    updatePlayerDisplay(paramPlayer);
     paramPlayer.sendMessage(Component.text("You are now a vampire", NamedTextColor.RED));
   }
 
   public static void setHuman(Player paramPlayer) {
     removePlayerType(paramPlayer);
-    getPlayerType(paramPlayer);
     paramPlayer.sendMessage(Component.text("You are now a human with no special abilities", NamedTextColor.GREEN));
   }
 
@@ -278,6 +281,7 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
     playerTypes.put(uUID, paramString);
     vampireConfig.set(uUID.toString(), paramString);
     saveVampireData();
+    updatePlayerDisplay(paramPlayer);
   }
 
   public static void removePlayerType(Player paramPlayer) {
@@ -285,6 +289,7 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
     playerTypes.remove(uUID);
     vampireConfig.set(uUID.toString(), null);
     saveVampireData();
+    updatePlayerDisplay(paramPlayer);
   }
 
   public static boolean isPale(Player paramPlayer) {
@@ -325,7 +330,6 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
         setHuman(player);
       } else {
         setPlayerType(player, winner);
-        getPlayerType(player);
       }
     }
 
@@ -343,7 +347,7 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
     }
 
     saveVampireData();
-    bloodMoonAnnounced = false;
+    resetBloodMoonAnnouncements();
     Bukkit.broadcast(Component.text("RITUAL COMPLETE", NamedTextColor.RED, TextDecoration.BOLD));
   }
 
@@ -362,6 +366,7 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
       if (eventEnabled) {
         sender.sendMessage(Component.text("Vampire Event enabled.", NamedTextColor.GREEN));
       } else {
+        resetBloodMoonAnnouncements();
         sender.sendMessage(Component.text("Vampire Event disabled.", NamedTextColor.RED));
       }
       config.set("vampire_event_enabled", eventEnabled);
@@ -440,14 +445,12 @@ public final class VampireEventManager implements Listener, CommandExecutor, Tab
   public static void reloadConfigValues() {
     config = AltarSMP.getInstance().getConfig();
     backstabDamage = config.getDouble("backstab_damage", 2.0D);
-    allVampiresAndPalerotsInfectHumans = config.getBoolean("all_vampires_and_palerots_infect_humans", true);
     eventEnabled = config.getBoolean("vampire_event_enabled", false);
     vampireWinner = config.getString("vampire_winner", null);
   }
 
   static {
     playerTypes = new HashMap<>();
-    bloodMoonAnnounced = false;
     PALE = "PALE";
     VAMPIRE = "VAMPIRE";
     reloadConfigValues();

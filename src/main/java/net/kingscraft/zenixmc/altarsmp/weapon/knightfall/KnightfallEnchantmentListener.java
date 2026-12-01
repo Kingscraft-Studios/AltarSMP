@@ -1,95 +1,75 @@
 package net.kingscraft.zenixmc.altarsmp.weapon.knightfall;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import net.kyori.adventure.text.Component;
-import net.kingscraft.zenixmc.altarsmp.AltarSMP;
-import net.kingscraft.zenixmc.altarsmp.item.CustomItemRegistry;
 
 public class KnightfallEnchantmentListener implements Listener {
-  public static boolean areMatchingItems(ItemStack paramItemStack1, ItemStack paramItemStack2) {
-    if (paramItemStack1 != null) {
-      if (paramItemStack2 == null)
-        return false; 
+  private static final long WARNING_COOLDOWN_MILLIS = 2000L;
+  private static final Map<UUID, Long> LAST_WARNING = new HashMap<>();
 
-    } else {
-      return false;
-    } 
-
-    if (paramItemStack1.getType() != paramItemStack2.getType())
-      return false; 
-
-    ItemMeta itemMeta1 = paramItemStack1.getItemMeta();
-    ItemMeta itemMeta2 = paramItemStack2.getItemMeta();
-    if (itemMeta1 == null)
-      {
-        if (itemMeta2 == null)
-          return true; 
-      }  
-
-    if (itemMeta1 != null) {
-      if (itemMeta2 == null)
-        return false; 
-
-    } else {
-      return false;
-    } 
-
-    Component displayName1 = itemMeta1.displayName();
-    Component displayName2 = itemMeta2.displayName();
-    if (displayName1 == null || !displayName1.equals(displayName2))
-      return false; 
-
-    List<Float> floats1 = itemMeta1.getCustomModelDataComponent().getFloats();
-    List<Float> floats2 = itemMeta2.getCustomModelDataComponent().getFloats();
-    return !floats1.isEmpty() && floats1.equals(floats2);
+  private static void warn(Player player) {
+    Long last = LAST_WARNING.get(player.getUniqueId());
+    long now = System.currentTimeMillis();
+    if (last != null && now - last < WARNING_COOLDOWN_MILLIS) {
+      return;
+    }
+    LAST_WARNING.put(player.getUniqueId(), now);
+    player.sendMessage(Component.text("Knightfall enchants unlock through kills. Wind Burst I unlocks at 2 kills; use /knightfall path at 8 kills for Density V or Breach IV.", NamedTextColor.RED));
   }
 
   @EventHandler
-  public void onEnchantItem(EnchantItemEvent paramEnchantItemEvent) {
-    ItemStack itemStack = paramEnchantItemEvent.getItem();
-    Player player = paramEnchantItemEvent.getEnchanter();
-    if (!areMatchingItems(itemStack, CustomItemRegistry.getKnightfall(player, false))) {
+  public void onEnchantItem(EnchantItemEvent event) {
+    ItemStack item = event.getItem();
+    if (!KnightfallListener.isKnightfall(item)) {
       return;
     }
-    if (paramEnchantItemEvent.getEnchantsToAdd().containsKey(Enchantment.DENSITY) || paramEnchantItemEvent.getEnchantsToAdd().containsKey(Enchantment.BREACH)) {
-      if (AltarSMP.getInstance().knightFallKillTracker.getKillCount(player) < 8) {
-        paramEnchantItemEvent.setCancelled(true);
+    boolean blocked = event.getEnchantsToAdd().keySet().removeIf(KnightfallEnchantments::isForbidden);
+    if (blocked) {
+      warn(event.getEnchanter());
+      if (event.getEnchantsToAdd().isEmpty()) {
+        event.setCancelled(true);
       }
-    }
-    if (paramEnchantItemEvent.getEnchantsToAdd().containsKey(Enchantment.WIND_BURST) && AltarSMP.getInstance().knightFallKillTracker.getKillCount(player) < 2) {
-      paramEnchantItemEvent.setCancelled(true);
     }
   }
 
   @EventHandler
-  public void onPrepareAnvil(PrepareAnvilEvent paramPrepareAnvilEvent) {
-    ItemStack itemStack = paramPrepareAnvilEvent.getResult();
-    Player player = (Player)paramPrepareAnvilEvent.getView().getPlayer();
-    if (itemStack == null) {
+  public void onPrepareAnvil(PrepareAnvilEvent event) {
+    ItemStack result = event.getResult();
+    if (result == null || !KnightfallListener.isKnightfall(result)) {
       return;
     }
-    if (!areMatchingItems(itemStack, CustomItemRegistry.getKnightfall(player, false))) {
+    if (!(event.getView().getPlayer() instanceof Player player)) {
       return;
     }
-    if (itemStack.containsEnchantment(Enchantment.DENSITY) || itemStack.containsEnchantment(Enchantment.BREACH)) {
-      if (AltarSMP.getInstance().knightFallKillTracker.getKillCount(player) < 8) {
-        itemStack.removeEnchantment(Enchantment.DENSITY);
-        itemStack.removeEnchantment(Enchantment.BREACH);
-        paramPrepareAnvilEvent.setResult(itemStack);
+
+    ItemStack cleaned = result.clone();
+    boolean blocked = false;
+    for (Enchantment enchantment : List.of(Enchantment.DENSITY, Enchantment.BREACH, Enchantment.WIND_BURST)) {
+      if (cleaned.containsEnchantment(enchantment)) {
+        cleaned.removeEnchantment(enchantment);
+        blocked = true;
       }
     }
-    if (itemStack.containsEnchantment(Enchantment.WIND_BURST) && AltarSMP.getInstance().knightFallKillTracker.getKillCount(player) < 2) {
-      itemStack.removeEnchantment(Enchantment.WIND_BURST);
-      paramPrepareAnvilEvent.setResult(itemStack);
+    if (blocked) {
+      event.setResult(cleaned);
+      warn(player);
     }
   }
 
+  @EventHandler
+  public void onQuit(PlayerQuitEvent event) {
+    LAST_WARNING.remove(event.getPlayer().getUniqueId());
+  }
 }

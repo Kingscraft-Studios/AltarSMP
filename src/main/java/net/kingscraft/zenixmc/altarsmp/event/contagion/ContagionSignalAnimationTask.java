@@ -57,35 +57,32 @@ public class ContagionSignalAnimationTask extends BukkitRunnable {
       for (Player player : Bukkit.getOnlinePlayers()) {
         this.bossBar.addPlayer(player);
         player.playSound(player, Sound.ENTITY_WITHER_SPAWN, 1.0F, 1.0F);
-      } 
-    } 
-    {
-      if (!this.interaction.isResponsive()) {
-        this.location.getWorld().dropItemNaturally(this.location, CustomItemRegistry.getContagionSignal());
-        this.interaction.remove();
-        this.itemDisplay.remove();
-        this.textDisplay.remove();
-        this.bossBar.removeAll();
-        cancel();
-        return;
-      } 
-    }{
-      if (this.ticksLived >= this.duration) {
-        VampireEventManager.endVampireEvent(this.winnerType);
-        this.itemDisplay.remove();
-        this.textDisplay.remove();
-        this.bossBar.removeAll();
-        cancel();
-        return;
-      } 
+      }
     }
-      Component healthBar = Component.empty();
-    int i = AltarRitualListener.contagionInteractions.get(this.interaction);
+
+    if (!this.interaction.isResponsive()) {
+      cleanup(true);
+      return;
+    }
+
+    if (this.ticksLived >= this.duration) {
+      VampireEventManager.endVampireEvent(this.winnerType);
+      cleanup(false);
+      return;
+    }
+
+    Integer health = AltarRitualListener.contagionInteractions.get(this.interaction);
+    if (health == null) {
+      cleanup(false);
+      return;
+    }
+
+    Component healthBar = Component.empty();
+    int i = health;
     int j = AltarRitualListener.CONTAGION_SIGNAL_HEALTH - i;
-    int b;
-for (b = 0; b < i; b++)
+    for (int b = 0; b < i; b++)
       healthBar = healthBar.append(Component.text("|", NamedTextColor.GREEN));
-    for (b = 0; b < j; b++)
+    for (int b = 0; b < j; b++)
       healthBar = healthBar.append(Component.text("|", NamedTextColor.GRAY));
     this.textDisplay.text(healthBar);
     this.bossBar.setProgress(1.0D - (double)this.ticksLived / (double)this.duration);
@@ -93,6 +90,14 @@ for (b = 0; b < i; b++)
     this.signalHealth += this.healthDecrement;
   }
 
-
-
+  private void cleanup(boolean dropSignal) {
+    if (dropSignal && !this.interaction.isDead())
+      this.location.getWorld().dropItemNaturally(this.location, CustomItemRegistry.getContagionSignal());
+    AltarRitualListener.contagionInteractions.remove(this.interaction);
+    this.interaction.remove();
+    this.itemDisplay.remove();
+    this.textDisplay.remove();
+    this.bossBar.removeAll();
+    cancel();
+  }
 }
